@@ -114,6 +114,26 @@ your shelf, filter by **Ready to mix** or **One ingredient away**. **Skip option
 ignores ingredients explicitly marked as garnish/optional, plus citrus peels, twists, slices
 and wedges.
 
+**Sort** by **Best for your bar** (drinks you can make first, then the fewest missing), **Name**,
+**Your ratings** or **Most made**. Sorting is worked out on your computer from your shelf and
+tasting log; TheCocktailDB's free key has no popularity data.
+
+**Duplicates.** When the collection has two recipes with the same name ("Vodka Tonic" and "Vodka
+And Tonic"), only the one with more detail is shown. A drink you've saved, noted, versioned,
+planned or built on is never hidden. The link next to the result count shows or hides them.
+
+**Close swaps.** With **Allow close swaps** on (the default), a near substitute on your shelf
+counts: Cointreau, Grand Marnier or dry curaçao for triple sec, prosecco or cava for champagne,
+a lime for lime juice, sugar for simple syrup, and so on. Cards say "with a swap", recipes say
+which swap to use, and the advisor and party list account for them. Swaps only go one way where
+it matters: a lime stands in for lime juice, not the other way round.
+
+**Bottle details.** Select any item on your shelf to note how full it is, when you opened it,
+the bottle size and what you paid. Bottles at ¼ or less are flagged **low**, and things that
+spoil once open (vermouth and other aromatised wine, wine, juice, cream, syrups) are flagged
+**check** after their usual keeping time, with a tip. With prices, recipes show **About $2.92 a
+serving from your bottles**, and the party list shows a total.
+
 **My bar.** Your shelf, grouped into spirits, liqueurs & wine, bitters, mixers & juices, fresh &
 garnish, and other. Counts at the top show what you can make now and what's one ingredient
 away; select one to see those drinks. Search to add ingredients, or browse the most-used ones.
@@ -141,6 +161,18 @@ An item with a counts-as rule goes on that ingredient's shelf unless you pick on
 - **My versions**: your adjusted versions of catalog recipes (see below), each linking to its
   original.
 - **My bar items**: the items you added, with edit and remove.
+- **Tasting log**: every drink you've logged, newest first.
+- **You might like**: drinks you haven't made that share spirits, method and ingredients with
+  the ones you rated 4 or 5 stars (and little with the ones you rated low), each with the drink
+  it reminded the app of.
+
+**Tasting log.** **Made it** in any recipe (or **Log it and rate it** when you finish the mixing
+checklist) records the date, an optional 1–5 star rating and a note. Cards show **★ 4.5 · made
+3×**, and the log feeds the **Your ratings** and **Most made** sorts.
+
+**Photos of your drinks.** On your own drinks, **Add photo** picks an image from your computer.
+It is shrunk to 1000 px and kept in the app's data folder, and replaces the drawn glass on the
+card and recipe.
 
 **Party.** Add drinks from the planner's search or with **Add to party** on any recipe, set the
 guests and drinks each, and adjust servings (or **Split evenly**). The planner gives you:
@@ -165,7 +197,10 @@ Counts like dashes and leaves scale without changing units. Ranges and descripti
 stay per serving. Conversions use 30 ml/oz, 5 ml/tsp, 15 ml/tbsp and 240 ml/cup.
 
 **Mixing mode.** **Let's make it** opens large ingredient and step checklists with progress.
-Steps are the source instructions split into sentences, not rewritten.
+Steps are the source instructions split into sentences, not rewritten. The screen stays on
+while you mix (untick **Keep screen on** to stop that). **Bar-side mode** shrinks the window to
+a narrow panel at the edge of the screen that can **Stay on top** of other windows; leaving
+mixing puts the window back.
 
 **Personal notes and versions.** Every drink has auto-saved notes. **Make it my own** copies
 the recipe into an editor for ingredients, amounts, glassware, method and instructions. A
@@ -182,8 +217,11 @@ Animations stay off when the OS asks for reduced motion. Press **/** to jump to 
 | API key                                                             | `api-key.json` in the app's user-data folder   |
 | Imported recipe cache                                               | `cocktails.json` in the app's user-data folder |
 | Saved recipe photos                                                 | `photos\` in the app's user-data folder        |
+| Photos of your own drinks                                           | `creations\` in the app's user-data folder     |
 | Update preference                                                   | `preferences.json` in the user-data folder     |
+| Automatic backup folder and schedule                                | `auto-backup.json` in the user-data folder     |
 | Favorites, bar, notes, versions, creations, party plan, preferences | The app window's local storage                 |
+| Tasting log, bottle details                                         | The app window's local storage                 |
 
 The user-data folder is `%APPDATA%\The Drinker` on Windows,
 `~/Library/Application Support/The Drinker` on macOS, and `~/.config/The Drinker` on Linux.
@@ -202,7 +240,12 @@ sent. Development runs (`npm start`) never update.
 In **Settings → Your data**:
 
 - **Save a backup…** writes your favorites, bar, notes, recipe versions, your own drinks and bar
-  items, party plan and preferences to a JSON file you choose. Backups never include your API key or the recipe cache.
+  items, party plan, tasting log, bottle details and preferences to a JSON file you choose.
+  Backups never include your API key or the recipe cache. Photos of your own drinks aren't
+  included either.
+- **Automatic backups** save the same file daily or weekly to a folder you choose (a synced
+  folder works well), and keep the newest 10. Only files the app named
+  (`The Drinker auto-backup ….json`) are ever removed. **Back up now** saves one straight away.
 - **Restore from a backup…** shows what the file contains, then replaces your current data
   once you confirm. **Undo last restore** brings back what you had before.
 
@@ -223,10 +266,22 @@ electron/
   key-store.cjs        Encrypted API key storage
   photo-cache.cjs      Recipe photos saved on disk for offline use
   updater.cjs          Automatic updates from GitHub Releases
+  auto-backup.cjs      Scheduled backups to a chosen folder, keeping the newest 10
+scripts/
+  check-syntax.cjs     Syntax-checks every page script and Electron file (npm run check)
 src/
   index.html, style.css           Page structure and styles
-  app.js               Drinks view, recipe dialog, editors, mixing mode, settings
-  bar-view.js          My bar view
+  Page scripts share one scope and load in the order index.html lists them:
+  starters.js          Built-in starter recipes
+  core.js              Shared state, storage helpers, sorting and duplicate hiding
+  catalog-load.js      Loading recipes from the main process
+  collection.js        Drinks view: cards, filters, search, sort
+  recipe.js            Recipe dialog content
+  editors.js           Version and drink editors, notes, photos of your drinks
+  mixing.js            Mixing mode, scaling, bar-side mode
+  settings.js          Settings: API key, backup and restore, automatic backups
+  bar-view.js          My bar view and bottle details
+  journal-view.js      Tasting log and suggestions
   creations-view.js    My creations view
   party-view.js        Party planner view and PDFs
   offline.js           Settings: offline recipes and photos
@@ -237,6 +292,8 @@ src/
   personal.js          Notes and personal-version model
   custom.js            Your own drinks and bar items
   party.js             Party plan, shopping list and batching math
+  journal.js           Tasting log validation, stats and suggestions
+  bottles.js           Bottle details, keeping times and cost per drink
   backup.js            Backup file format, validation and restore
 test/                  node:test unit tests
 ```

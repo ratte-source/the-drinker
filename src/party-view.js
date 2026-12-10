@@ -1,5 +1,5 @@
 /* Party planner: picks drinks and servings, then shows the shopping list, batching, and PDFs.
-   Shares state with app.js (classic scripts share one global scope). */
+   Shares state with the other page scripts (classic scripts share one global scope). */
 
 const PARTY_KEY = 'drinker-party-v1';
 let partyPlan = Party.sanitize(readStore(PARTY_KEY, null));
@@ -44,6 +44,7 @@ function partyList() {
   return Party.shoppingList(partyEntries(), {
     inventory: pantry,
     extra: barRules,
+    swaps: allowSwaps,
     categoryOf,
   });
 }
@@ -75,12 +76,14 @@ function renderPartyResults() {
   let pool;
   if (q) {
     const rank = (name) => (name === q ? 0 : name.startsWith(q) ? 1 : 2);
-    pool = drinks
+    pool = visibleDrinks()
       .filter((d) => d.name.toLowerCase().includes(q))
       .sort((a, b) => rank(a.name.toLowerCase()) - rank(b.name.toLowerCase()));
   } else {
-    const savedFirst = drinks.filter((d) => saved.has(d.id));
-    const ready = drinks.filter((d) => !saved.has(d.id) && availabilityOf(preferredDrink(d)).ready);
+    const savedFirst = visibleDrinks().filter((d) => saved.has(d.id));
+    const ready = visibleDrinks().filter(
+      (d) => !saved.has(d.id) && availabilityOf(preferredDrink(d)).ready,
+    );
     pool = [...savedFirst, ...ready];
   }
   const shown = pool.filter((d) => !inParty(d.id)).slice(0, 12);
@@ -95,6 +98,11 @@ function renderPartyResults() {
     (q && !shown.length ? '<p class="bar-no-results">No drinks match that.</p>' : '');
 }
 
+/** Whether the shelf item covering an ingredient is marked as running low. */
+function lowOnShelf(key) {
+  const item = [...pantry].find((x) => Bar.matches(x, key, barRules));
+  return Boolean(item && Bottles.status(item, bottles[item]).low);
+}
 function renderPartyList(rows) {
   if (!rows.length) {
     $('#party-list').innerHTML =
@@ -104,7 +112,18 @@ function renderPartyList(rows) {
   }
   const toBuy = rows.filter((r) => !r.have).length;
   $('#list-summary').textContent = `${toBuy} to buy · ${rows.length - toBuy} on your shelf`;
+  const cost = partyEntries().reduce(
+    (sum, { drink, servings: n }) => {
+      const c = Bottles.drinkCost(drink, availabilityOf(drink), bottles);
+      return { cost: sum.cost + c.cost * n, priced: sum.priced + c.priced };
+    },
+    { cost: 0, priced: 0 },
+  );
+  const costLine = cost.priced
+    ? `<p class="cost-note">About ${money(cost.cost)} from the bottles you've priced, for everything planned.</p>`
+    : '';
   $('#party-list').innerHTML =
+    costLine +
     Bar.categories
       .map((category) => [category, rows.filter((r) => r.category === category)])
       .filter(([, list]) => list.length)
@@ -113,7 +132,7 @@ function renderPartyList(rows) {
           `<div class="shelf-group"><h4>${escapeHtml(category)} <span>${list.length}</span></h4><ul class="shopping-list">${list
             .map(
               (r) =>
-                `<li class="${r.have ? 'have' : ''}"><span class="list-mark" aria-hidden="true">${r.have ? '✓' : '○'}</span><div><strong>${escapeHtml(labelFor(r.key))}</strong><small>${r.have ? 'On your shelf · ' : ''}${escapeHtml(r.drinks.join(', '))}</small></div><span class="list-amount">${escapeHtml(rowAmount(r))}${r.bottles ? `<small>${escapeHtml(bottleNote(r))}</small>` : ''}</span></li>`,
+                `<li class="${r.have ? 'have' : ''}"><span class="list-mark" aria-hidden="true">${r.have ? '✓' : '○'}</span><div><strong>${escapeHtml(labelFor(r.key))}</strong><small>${r.swap ? `Using your ${escapeHtml(labelFor(r.swap))} · ` : r.have ? `On your shelf${lowOnShelf(r.key) ? ', running low' : ''} · ` : ''}${escapeHtml(r.drinks.join(', '))}</small></div><span class="list-amount">${escapeHtml(rowAmount(r))}${r.bottles ? `<small>${escapeHtml(bottleNote(r))}</small>` : ''}</span></li>`,
             )
             .join('')}</ul></div>`,
       )
@@ -214,7 +233,7 @@ function shoppingSheet(entries) {
   return `<div class="print-list"><h1>${escapeHtml(printTitle())}</h1><p>${plural(partyPlan.guests, 'guest')} · ${entries.map((e) => `${escapeHtml(e.drink.name)} ×${e.servings}`).join(', ')}</p><h2>Shopping list</h2><ul>${rows
     .map(
       (r) =>
-        `<li><span class="print-box">${r.have ? '✓' : ''}</span><strong>${escapeHtml(labelFor(r.key))}</strong> — ${escapeHtml(rowAmount(r))}${r.bottles ? ` (${escapeHtml(bottleNote(r))})` : ''}${r.have ? ' · on your shelf' : ''}</li>`,
+        `<li><span class="print-box">${r.have ? '✓' : ''}</span><strong>${escapeHtml(labelFor(r.key))}</strong> — ${escapeHtml(rowAmount(r))}${r.bottles ? ` (${escapeHtml(bottleNote(r))})` : ''}${r.swap ? ` · using your ${escapeHtml(labelFor(r.swap))}` : r.have ? ' · on your shelf' : ''}</li>`,
     )
     .join(
       '',

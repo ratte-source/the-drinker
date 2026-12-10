@@ -15,10 +15,20 @@
     <script defer src="personal.js"></script>
     <script defer src="custom.js"></script>
     <script defer src="party.js"></script>
+    <script defer src="journal.js"></script>
+    <script defer src="bottles.js"></script>
     <script defer src="backup.js"></script>
-    <script defer src="app.js"></script>
+    <script defer src="starters.js"></script>
+    <script defer src="core.js"></script>
+    <script defer src="catalog-load.js"></script>
+    <script defer src="collection.js"></script>
+    <script defer src="recipe.js"></script>
+    <script defer src="editors.js"></script>
+    <script defer src="mixing.js"></script>
+    <script defer src="settings.js"></script>
     <script defer src="bar-view.js"></script>
     <script defer src="creations-view.js"></script>
+    <script defer src="journal-view.js"></script>
     <script defer src="updates.js"></script>
     <script defer src="offline.js"></script>
     <script defer src="party-view.js"></script>
@@ -219,6 +229,14 @@
                   <option value="oz">oz</option>
                   <option value="ml">ml</option>
                 </select></label
+              ><label class="unit-label"
+                >Sort
+                <select id="sort">
+                  <option value="best">Best for your bar</option>
+                  <option value="name">Name A–Z</option>
+                  <option value="rating">Your ratings</option>
+                  <option value="made">Most made</option>
+                </select></label
               ><a class="bar-link" href="#bar">My bar <span id="bar-count">0</span> ↗</a>
             </div>
             <div class="availability-controls">
@@ -232,6 +250,7 @@
               ><label
                 ><input type="checkbox" id="ignore-garnishes" checked /> Skip optional
                 garnishes</label
+              ><label><input type="checkbox" id="allow-swaps" checked /> Allow close swaps</label
               ><span>Fresh juice still counts.</span>
             </div>
             <div class="filters" id="filters" aria-label="Filter by base spirit"></div>
@@ -245,7 +264,10 @@
           </div>
           <div class="results-line">
             <span id="result-label">A world of flavor. Find your frequency.</span
-            ><button id="reset">Clear filters ↺</button>
+            ><span class="results-actions"
+              ><button id="toggle-duplicates" class="link-button" hidden></button
+              ><button id="reset">Clear filters ↺</button></span
+            >
           </div>
           <div id="cards" class="cards"></div>
           <div id="empty" hidden>
@@ -293,8 +315,68 @@
                 ><button id="undo-clear-pantry" hidden>Undo clear</button>
               </div>
             </div>
-            <p class="panel-help">Select an item to remove it.</p>
+            <p class="panel-help">
+              Select an item to note how full it is, when you opened it, and what it cost. × removes
+              it.
+            </p>
+            <div id="bar-attention" class="bar-attention" hidden></div>
             <div id="bar-owned"></div>
+            <form id="bottle-form" class="bottle-form" hidden>
+              <h4 id="bottle-name"></h4>
+              <div class="bottle-fields">
+                <label
+                  >How full
+                  <select id="bottle-level">
+                    <option value="">Not tracked</option>
+                    <option value="100">Full</option>
+                    <option value="75">¾ full</option>
+                    <option value="50">Half full</option>
+                    <option value="25">¼ full</option>
+                    <option value="10">Almost empty</option>
+                  </select></label
+                >
+                <label
+                  >Opened
+                  <span class="date-row"
+                    ><input type="date" id="bottle-opened" /><button
+                      type="button"
+                      id="bottle-today"
+                    >
+                      Today
+                    </button></span
+                  ></label
+                >
+                <label
+                  >Bottle size (ml)<input
+                    type="number"
+                    id="bottle-size"
+                    min="1"
+                    max="20000"
+                    placeholder="750"
+                /></label>
+                <label
+                  >Price paid
+                  <span class="date-row"
+                    ><input type="number" id="bottle-price" min="0" step="0.01" /><select
+                      id="bottle-currency"
+                      aria-label="Currency"
+                    ></select></span
+                ></label>
+              </div>
+              <p id="bottle-tip" class="panel-help"></p>
+              <p class="panel-help">
+                With a size and price, recipes and party plans show what a drink costs from your
+                bottles.
+              </p>
+              <div class="notebook-actions">
+                <button class="primary-button" type="submit">Save details</button
+                ><button type="button" id="close-bottle">Close</button
+                ><button type="button" id="remove-bottle" class="danger-link">
+                  Remove from shelf
+                </button>
+              </div>
+              <p id="bottle-message" class="notebook-status" role="status"></p>
+            </form>
             <span id="bar-storage" role="status"></span>
           </section>
           <section class="panel" aria-labelledby="add-title">
@@ -381,6 +463,20 @@
             My drinks <span class="tab-count" id="my-drinks-count">0</span>
           </h3>
           <div id="my-drinks" class="cards"></div>
+        </section>
+        <section
+          class="creation-section"
+          id="suggestions-section"
+          aria-labelledby="suggestions-title"
+          hidden
+        >
+          <h3 id="suggestions-title">You might like</h3>
+          <p class="view-intro">Based on the drinks you rated highly.</p>
+          <div id="suggestions" class="creation-list"></div>
+        </section>
+        <section class="creation-section" aria-labelledby="my-log-title">
+          <h3 id="my-log-title">Tasting log <span class="tab-count" id="my-log-count">0</span></h3>
+          <div id="my-log" class="creation-list"></div>
         </section>
         <section class="creation-section" aria-labelledby="my-versions-title">
           <h3 id="my-versions-title">
@@ -534,6 +630,27 @@
         </div>
         <p id="data-message" class="data-message" role="status" aria-live="polite"></p>
         <button id="undo-restore" class="danger-link" hidden>Undo last restore</button>
+        <h4 class="settings-subhead">Automatic backups</h4>
+        <p class="setting-help">
+          Saves a backup to a folder you choose, such as one that syncs to the cloud. The newest 10
+          are kept. Photos of your own drinks stay in the app's data folder and aren't included.
+        </p>
+        <div class="auto-backup-row">
+          <label
+            >How often
+            <select id="auto-backup-every">
+              <option value="off">Off</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+            </select></label
+          >
+          <button id="auto-backup-folder">Choose folder…</button>
+        </div>
+        <p id="auto-backup-status" class="data-message" role="status" aria-live="polite"></p>
+        <div class="data-actions">
+          <button id="auto-backup-now">Back up now</button
+          ><button id="auto-backup-show">Open folder</button>
+        </div>
       </section>
       <section class="data-settings" aria-labelledby="updates-title">
         <h3 id="updates-title">Updates</h3>

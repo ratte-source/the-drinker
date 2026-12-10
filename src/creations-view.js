@@ -35,6 +35,7 @@ function renderCreations() {
         .join('')
     : '<p class="creation-empty">No items of your own yet. In My bar, search for something and choose “Add as your own item”.</p>';
 
+  renderJournal();
   $('#my-drinks-count').textContent = mine.length;
   $('#my-versions-count').textContent = versions.length;
   $('#my-items-count').textContent = customIngredients.length;

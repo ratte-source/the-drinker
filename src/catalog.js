@@ -164,7 +164,49 @@
     const ml = parsed.value * servings * parsed.factor;
     return `${Math.round((units === 'ml' ? ml : ml / 30) * 100) / 100} ${units}`;
   }
-  const api = { normalize, measure, parseMeasure, classifyIngredients, shapeFor };
+  /** "Vodka & Tonic", "Vodka and tonic" and "Vodka Tonic" all become "vodka tonic". */
+  const nameKey = (name) =>
+    String(name)
+      .toLowerCase()
+      .replace(/&/g, ' and ')
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w && !['and', 'the', 'a', 'with', 'n'].includes(w))
+      .join(' ');
+  /**
+   * Imported recipes that repeat another's name. Returns the ids to hide. Drinks in `keep` (ones
+   * the user has saved, noted, planned or built on) are never hidden; otherwise the recipe with
+   * the most ingredients stays, then the oldest.
+   */
+  function duplicates(drinks, keep = new Set()) {
+    const groups = new Map();
+    for (const d of drinks) {
+      if (!d.source) continue;
+      const key = nameKey(d.name);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(d);
+    }
+    const hidden = new Set();
+    for (const group of groups.values()) {
+      if (group.length < 2) continue;
+      const ranked = [...group].sort(
+        (a, b) =>
+          Number(keep.has(b.id)) - Number(keep.has(a.id)) ||
+          b.ingredients.length - a.ingredients.length ||
+          Number(a.sourceId) - Number(b.sourceId),
+      );
+      for (const d of ranked.slice(1)) if (!keep.has(d.id)) hidden.add(d.id);
+    }
+    return hidden;
+  }
+  const api = {
+    normalize,
+    measure,
+    parseMeasure,
+    classifyIngredients,
+    shapeFor,
+    nameKey,
+    duplicates,
+  };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Catalog = api;
 })(globalThis);

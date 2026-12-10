@@ -225,3 +225,29 @@ test('spirit classification ignores flavored liqueurs and partial words', () => 
   assert.deepEqual(classify('Ginger ale'), ['Other']);
   assert.deepEqual(classify('Cognac'), ['Brandy']);
 });
+
+test('duplicates hide repeated names but never a drink you use', () => {
+  const Catalog = require('../src/catalog.js');
+  const d = (id, name, n) => ({
+    id,
+    name,
+    source: 'TheCocktailDB',
+    sourceId: id.slice(5),
+    ingredients: Array.from({ length: n }, () => ['x']),
+  });
+  const list = [
+    d('tcdb-20', 'Vodka And Tonic', 2),
+    d('tcdb-10', 'Vodka Tonic', 3),
+    d('tcdb-30', 'Kir', 2),
+    d('tcdb-31', 'Kir Royale', 2),
+    { id: 'mine', name: 'Vodka Tonic', ingredients: [] },
+  ];
+  assert.equal(Catalog.nameKey('Vodka & Tonic'), 'vodka tonic');
+  assert.deepEqual([...Catalog.duplicates(list)], ['tcdb-20'], 'keeps the fuller recipe');
+  assert.deepEqual([...Catalog.duplicates(list, new Set(['tcdb-20']))], ['tcdb-10']);
+  assert.deepEqual(
+    [...Catalog.duplicates(list, new Set(['tcdb-20', 'tcdb-10']))],
+    [],
+    'both kept when both are in use',
+  );
+});

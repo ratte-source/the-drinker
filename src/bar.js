@@ -52,6 +52,49 @@
     const direct = [...(extra[have] || []), ...(parents[have] || [])];
     return direct.some((p) => p === need || (parents[p] || []).includes(need));
   }
+  /**
+   * Close swaps, used only when the user allows them. Each group is interchangeable; one-way
+   * swaps say what can stand in for an ingredient (you can squeeze a lime for lime juice, but a
+   * bottle of lime juice is no garnish wedge).
+   */
+  const swapGroups = [
+    ['triple sec', 'cointreau', 'grand marnier', 'dry curacao', 'orange curacao', 'orange liqueur'],
+    ['champagne', 'prosecco', 'cava', 'sparkling wine'],
+    ['soda water', 'sparkling water', 'seltzer', 'mineral water'],
+    ['coffee liqueur', 'kahlua', 'tia maria'],
+    ['irish cream', 'baileys irish cream'],
+    ['lillet', 'lillet blanc', 'cocchi americano'],
+    ['dark rum', 'gold rum', 'aged rum', 'añejo rum'],
+    ['white rum', 'silver rum'],
+    ['applejack', 'calvados', 'apple brandy'],
+    ['heavy cream', 'cream', 'double cream'],
+    ['light cream', 'half and half', 'single cream'],
+    ['amaretto', 'disaronno'],
+    ['maraschino liqueur', 'luxardo maraschino'],
+    ['ginger beer', 'ginger ale'],
+    ['cherry', 'maraschino cherry'],
+  ];
+  const swapOneWay = {
+    'lime juice': ['lime'],
+    'lemon juice': ['lemon'],
+    'orange juice': ['orange'],
+    'grapefruit juice': ['grapefruit'],
+    'simple syrup': ['sugar', 'powdered sugar', 'superfine sugar'],
+    'powdered sugar': ['sugar', 'superfine sugar', 'simple syrup'],
+    sugar: ['powdered sugar', 'superfine sugar', 'simple syrup', 'brown sugar'],
+    'egg white': ['egg', 'aquafaba'],
+    brandy: ['cognac', 'armagnac'],
+    gin: ['london dry gin', 'plymouth gin'],
+    bitters: ['angostura bitters'],
+    'sweet vermouth': ['red vermouth', 'rosso vermouth'],
+    'blended scotch': ['scotch'],
+  };
+  /** What could stand in for `need` (canonical names). */
+  function swapsFor(need) {
+    const key = canonical(need);
+    const group = swapGroups.find((g) => g.includes(key)) ?? [];
+    return [...new Set([...group.filter((x) => x !== key), ...(swapOneWay[key] ?? [])])];
+  }
   function assumed(name) {
     return /^(water|ice|ice cubes|crushed ice)$/i.test(canonical(name));
   }
@@ -63,11 +106,16 @@
       /^(orange|lemon|lime) (peel|twist|slice|wedge)s?$/.test(name)
     );
   }
-  function availability(drink, inventory, ignoreGarnishes = true, extra = {}) {
+  /**
+   * Which of a drink's ingredients the shelf covers. With `swaps`, a close swap counts too and is
+   * listed in `swapped` ({ ingredient, using }).
+   */
+  function availability(drink, inventory, ignoreGarnishes = true, extra = {}, swaps = false) {
     const items = [...inventory].map(canonical);
     const missing = [],
       skipped = [],
-      matched = [];
+      matched = [],
+      swapped = [];
     for (const i of drink.ingredients) {
       if (assumed(i[0])) continue;
       if (ignoreGarnishes && optional(i)) {
@@ -75,10 +123,15 @@
         continue;
       }
       const found = items.find((x) => matches(x, i[0], extra));
+      const swap =
+        !found && swaps
+          ? items.find((x) => swapsFor(i[0]).some((s) => matches(x, s, extra)))
+          : null;
       if (found) matched.push({ ingredient: i[0], using: found });
+      else if (swap) swapped.push({ ingredient: i[0], using: swap });
       else if (!missing.some((x) => canonical(x) === canonical(i[0]))) missing.push(i[0]);
     }
-    return { missing, skipped, matched, ready: missing.length === 0 };
+    return { missing, skipped, matched, swapped, ready: missing.length === 0 };
   }
   function label(key) {
     return key.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -132,12 +185,12 @@
   function shoppingAdvice(
     drinks,
     inventory,
-    { ignoreGarnishes = true, extra = {}, limit = 8 } = {},
+    { ignoreGarnishes = true, extra = {}, swaps = false, limit = 8 } = {},
   ) {
     const oneAway = [];
     const twoAway = [];
     for (const drink of drinks) {
-      const { missing } = availability(drink, inventory, ignoreGarnishes, extra);
+      const { missing } = availability(drink, inventory, ignoreGarnishes, extra, swaps);
       const keys = [...new Set(missing.map(canonical))];
       if (keys.length === 1) oneAway.push({ drink, need: keys[0] });
       else if (keys.length === 2) twoAway.push({ drink, need: keys.sort() });
@@ -169,6 +222,7 @@
   }
   const api = {
     shoppingAdvice,
+    swapsFor,
     canonical,
     matches,
     assumed,

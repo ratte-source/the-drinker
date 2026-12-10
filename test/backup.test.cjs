@@ -60,6 +60,22 @@ const filled = () =>
       perGuest: 2,
       items: [{ id: 'negroni', servings: 6 }],
     }),
+    'drinker-log-v1': JSON.stringify([
+      {
+        id: 'log-1',
+        drinkId: 'negroni',
+        name: 'Negroni',
+        version: '',
+        date: '2026-12-01T12:00:00.000Z',
+        rating: 5,
+        note: 'Perfect.',
+      },
+    ]),
+    'drinker-bottles-v1': JSON.stringify({
+      campari: { level: 25, opened: '2026-11-01', size: 750, price: 28.5 },
+    }),
+    'drinker-currency': JSON.stringify('EUR'),
+    'drinker-allow-swaps': JSON.stringify(false),
   });
 
 test('a backup round-trips every kind of user data', () => {
@@ -81,6 +97,8 @@ test('a backup round-trips every kind of user data', () => {
     customDrinks: 1,
     customIngredients: 1,
     party: 1,
+    log: 1,
+    bottles: 1,
   });
 });
 
@@ -89,10 +107,14 @@ test('backups contain only user data, never the API key or recipe cache', () => 
   assert.ok(!text.includes('drinker-catalog-v1'));
   assert.ok(!/api.?key/i.test(text));
   assert.deepEqual(Object.keys(JSON.parse(text).data).sort(), [
+    'allowSwaps',
     'bar',
+    'bottles',
+    'currency',
     'customDrinks',
     'customIngredients',
     'ignoreGarnishes',
+    'log',
     'neon',
     'notebook',
     'party',
@@ -143,7 +165,7 @@ test('unrelated files and newer backup versions are rejected with clear messages
   assert.throws(() => Backup.parse('[]'), /not a The Drinker backup/);
   assert.throws(() => Backup.parse('{"name":"package"}'), /not a The Drinker backup/);
   assert.throws(
-    () => Backup.parse(JSON.stringify({ format: 'the-drinker-backup', version: 4, data: {} })),
+    () => Backup.parse(JSON.stringify({ format: 'the-drinker-backup', version: 5, data: {} })),
     /newer version/,
   );
 });

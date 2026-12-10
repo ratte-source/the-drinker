@@ -47,9 +47,20 @@
    * Adds up every ingredient across `entries` ([{ drink, servings }]). Amounts that can't be
    * measured (a pinch, "to top") are listed as needed. `have` says whether the shelf covers it.
    */
-  function shoppingList(entries, { inventory = [], extra = {}, categoryOf = Bar.category } = {}) {
+  function shoppingList(
+    entries,
+    { inventory = [], extra = {}, swaps = false, categoryOf = Bar.category } = {},
+  ) {
     const rows = new Map();
     const shelf = [...inventory].map(Bar.canonical);
+    // On the shelf, or (with swaps allowed) covered by a close swap such as Cointreau for triple sec.
+    const coverage = (key) => {
+      if (shelf.some((x) => Bar.matches(x, key, extra))) return { have: true, swap: null };
+      const swap = swaps
+        ? (shelf.find((x) => Bar.swapsFor(key).some((s) => Bar.matches(x, s, extra))) ?? null)
+        : null;
+      return { have: Boolean(swap), swap };
+    };
     for (const { drink, servings } of entries) {
       for (const ingredient of drink.ingredients) {
         if (Bar.assumed(ingredient[0])) continue;
@@ -63,7 +74,7 @@
             asNeeded: false,
             drinks: [],
             category: categoryOf(key),
-            have: shelf.some((x) => Bar.matches(x, key, extra)),
+            ...coverage(key),
           });
         const row = rows.get(key);
         if (!row.drinks.includes(drink.name)) row.drinks.push(drink.name);

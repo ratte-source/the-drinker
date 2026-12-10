@@ -139,3 +139,19 @@ test('shoppingAdvice ranks bottles by the drinks they unlock', () => {
   assert.equal(pairs[0].unlocks.length, 2);
   assert.deepEqual(Bar.shoppingAdvice(drinks, []).singles, []);
 });
+
+test('shoppingList marks ingredients covered by a close swap', () => {
+  const rows = Party.shoppingList([{ drink: daiquiri, servings: 2 }], {
+    inventory: ['silver rum', 'lime', 'sugar'],
+    swaps: true,
+  });
+  const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
+  assert.equal(byKey['white rum'].swap, null, 'silver rum is an alias of white rum');
+  assert.equal(byKey['white rum'].have, true);
+  assert.equal(byKey['lime juice'].swap, 'lime');
+  assert.equal(byKey['simple syrup'].swap, 'sugar');
+  const strict = Party.shoppingList([{ drink: daiquiri, servings: 2 }], {
+    inventory: ['silver rum', 'lime'],
+  });
+  assert.equal(strict.find((r) => r.key === 'lime juice').have, false);
+});

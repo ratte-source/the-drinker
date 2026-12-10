@@ -5,10 +5,14 @@
   const Bar = isNode ? require('./bar.js') : root.Bar;
   const Custom = isNode ? require('./custom.js') : root.Custom;
   const Party = isNode ? require('./party.js') : root.Party;
+  const Journal = isNode ? require('./journal.js') : root.Journal;
+  const Bottles = isNode ? require('./bottles.js') : root.Bottles;
+  const CURRENCY = /^[A-Z]{3}$/;
 
   const FORMAT = 'the-drinker-backup';
-  // Version 2 added custom drinks and bar items, version 3 the party plan. Older files restore.
-  const VERSION = 3;
+  // Version 2 added custom drinks and bar items, version 3 the party plan, version 4 the tasting
+  // log, bottle details and close swaps. Older files restore.
+  const VERSION = 4;
   const MAX_SAVED = 5000;
   const MAX_BAR = 2000;
   const keys = {
@@ -21,6 +25,10 @@
     customDrinks: 'drinker-custom-drinks-v1',
     customIngredients: 'drinker-custom-ingredients-v1',
     party: 'drinker-party-v1',
+    log: 'drinker-log-v1',
+    bottles: 'drinker-bottles-v1',
+    currency: 'drinker-currency',
+    allowSwaps: 'drinker-allow-swaps',
   };
 
   function readJson(storage, key) {
@@ -50,6 +58,13 @@
       customDrinks: Custom.sanitizeDrinks(value.customDrinks),
       customIngredients: Custom.sanitizeIngredients(value.customIngredients),
       party: Party.sanitize(value.party),
+      log: Journal.sanitize(value.log),
+      bottles: Bottles.sanitize(value.bottles),
+      currency:
+        typeof value.currency === 'string' && CURRENCY.test(value.currency)
+          ? value.currency
+          : 'USD',
+      allowSwaps: value.allowSwaps !== false,
     };
   }
 
@@ -69,6 +84,10 @@
         customDrinks: readJson(storage, keys.customDrinks),
         customIngredients: readJson(storage, keys.customIngredients),
         party: readJson(storage, keys.party),
+        log: readJson(storage, keys.log),
+        bottles: readJson(storage, keys.bottles),
+        currency: readJson(storage, keys.currency),
+        allowSwaps: readJson(storage, keys.allowSwaps),
       }),
     };
   }
@@ -136,6 +155,10 @@
       storage.setItem(keys.customDrinks, JSON.stringify(clean.customDrinks));
       storage.setItem(keys.customIngredients, JSON.stringify(clean.customIngredients));
       storage.setItem(keys.party, JSON.stringify(clean.party));
+      storage.setItem(keys.log, JSON.stringify(clean.log));
+      storage.setItem(keys.bottles, JSON.stringify(clean.bottles));
+      storage.setItem(keys.currency, JSON.stringify(clean.currency));
+      storage.setItem(keys.allowSwaps, JSON.stringify(clean.allowSwaps));
     } catch (error) {
       for (const [key, raw] of Object.entries(previous)) {
         try {
@@ -160,6 +183,8 @@
       customDrinks: data.customDrinks.length,
       customIngredients: data.customIngredients.length,
       party: data.party.items.length,
+      log: data.log.length,
+      bottles: Object.keys(data.bottles).length,
     };
   }
 

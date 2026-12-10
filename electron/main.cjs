@@ -3,7 +3,10 @@ const {
   BrowserWindow,
   dialog,
   ipcMain,
+  nativeImage,
   net,
+  powerSaveBlocker,
+  screen,
   protocol,
   safeStorage,
   session,
@@ -20,6 +23,11 @@ const { createPhotoCache } = require('./photo-cache.cjs');
 const APP_ORIGIN = 'app://drinker';
 const SRC_DIR = path.join(__dirname, '..', 'src');
 const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
+const { createAutoBackup } = require('./auto-backup.cjs');
+let autoBackup;
+const isDrinkId = (id) => typeof id === 'string' && /^custom-[a-z0-9-]{1,64}$/i.test(id);
+let creationsDir;
 const BACKUP_FILTERS = [{ name: 'The Drinker backup', extensions: ['json'] }];
 const PROVIDER_URLS = ['https://www.thecocktaildb.com/*', 'https://thecocktaildb.com/*'];
 
@@ -43,6 +51,17 @@ function serveAppFiles() {
   protocol.handle('app', async (request) => {
     const url = new URL(request.url);
     if (url.host !== 'drinker') return new Response('Not found', { status: 404 });
+    const own = url.pathname.match(/^\/creations\/(custom-[a-z0-9-]{1,64})\.jpg$/i);
+    if (own) {
+      try {
+        const bytes = await fs.readFile(path.join(creationsDir, own[1] + '.jpg'));
+        return new Response(bytes, {
+          headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-cache' },
+        });
+      } catch {
+        return new Response('Not found', { status: 404 });
+      }
+    }
     const photo = url.pathname.match(/^\/photos\/(\d{1,10})\.jpg$/);
     if (photo) {
       await catalog.info(); // Loads the saved collection so the photo's address is known.
@@ -154,6 +173,102 @@ function registerIpc() {
       return { ok: false, message: 'Could not save the PDF there. Try another folder.' };
     }
   });
+  // Photos of the user's own drinks: chosen with the system dialog, shrunk, and saved as JPEG.
+  handle('creation-photo:choose', async (id) => {
+    if (!isDrinkId(id)) return { ok: false, message: 'Save the drink first.' };
+    const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+      title: 'Choose a photo of your drink',
+      defaultPath: app.getPath('pictures'),
+      filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp'] }],
+      properties: ['openFile'],
+    });
+    if (canceled || !filePaths.length) return { ok: false, canceled: true };
+    try {
+      const { size } = await fs.stat(filePaths[0]);
+      if (size > MAX_PHOTO_BYTES)
+        return { ok: false, message: 'That image is too large (25 MB at most).' };
+      let image = nativeImage.createFromBuffer(await fs.readFile(filePaths[0]));
+      if (image.isEmpty())
+        return { ok: false, message: 'That file could not be read as an image.' };
+      const { width, height } = image.getSize();
+      const scale = Math.min(1, 1000 / Math.max(width, height));
+      if (scale < 1)
+        image = image.resize({
+          width: Math.round(width * scale),
+          height: Math.round(height * scale),
+          quality: 'best',
+        });
+      await fs.mkdir(creationsDir, { recursive: true });
+      const file = path.join(creationsDir, id + '.jpg');
+      await fs.writeFile(file + '.tmp', image.toJPEG(85));
+      await fs.rename(file + '.tmp', file);
+      return { ok: true, stamp: String(Date.now()) };
+    } catch {
+      return { ok: false, message: 'Could not save that photo.' };
+    }
+  });
+  handle('creation-photo:remove', async (id) => {
+    if (!isDrinkId(id)) return false;
+    await fs.rm(path.join(creationsDir, id + '.jpg'), { force: true });
+    return true;
+  });
+  // Bar-side mode: a narrow window at the screen's edge that can stay on top, and keep-awake.
+  let normalBounds = null;
+  let awakeId = null;
+  handle('barside:set', (on, onTop) => {
+    if (!mainWindow) return false;
+    if (on) {
+      if (!normalBounds) {
+        normalBounds = mainWindow.getBounds();
+        if (mainWindow.isMaximized()) mainWindow.unmaximize();
+        if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
+        const area = screen.getDisplayMatching(normalBounds).workArea;
+        const height = Math.min(860, area.height - 40);
+        mainWindow.setBounds({
+          width: 440,
+          height,
+          x: area.x + area.width - 440 - 20,
+          y: area.y + Math.round((area.height - height) / 2),
+        });
+      }
+      mainWindow.setAlwaysOnTop(Boolean(onTop), 'floating');
+    } else {
+      mainWindow.setAlwaysOnTop(false);
+      if (normalBounds) mainWindow.setBounds(normalBounds);
+      normalBounds = null;
+    }
+    return true;
+  });
+  handle('power:keep-awake', (on) => {
+    if (on && awakeId === null) awakeId = powerSaveBlocker.start('prevent-display-sleep');
+    if (!on && awakeId !== null) {
+      powerSaveBlocker.stop(awakeId);
+      awakeId = null;
+    }
+    return awakeId !== null;
+  });
+  // Automatic backups. The page sends its backup JSON; the folder is only ever chosen here.
+  handle('autobackup:state', () => autoBackup.state());
+  handle('autobackup:folder', async () => {
+    const current = (await autoBackup.state()).folder;
+    const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+      title: 'Choose a folder for automatic backups',
+      defaultPath: current ?? app.getPath('documents'),
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (canceled || !filePaths.length) return autoBackup.state();
+    await autoBackup.setFolder(filePaths[0]);
+    return autoBackup.state();
+  });
+  handle('autobackup:every', async (every) => {
+    await autoBackup.setEvery(every);
+    return autoBackup.state();
+  });
+  handle('autobackup:run', (text, force) => autoBackup.run(text, { force }));
+  handle('autobackup:show', async () => {
+    const { folder } = await autoBackup.state();
+    if (folder) await shell.openPath(folder);
+  });
   handle('backup:save', async (text) => {
     if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_BACKUP_BYTES)
       return { ok: false, message: 'This backup is too large to save.' };
@@ -253,6 +368,8 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   const userData = app.getPath('userData');
+  creationsDir = path.join(userData, 'creations');
+  autoBackup = createAutoBackup({ settingsFile: path.join(userData, 'auto-backup.json') });
   keyStore = createKeyStore({ file: path.join(userData, 'api-key.json'), crypto: safeStorage });
   catalog = createCatalogService({
     cacheFile: path.join(userData, 'cocktails.json'),

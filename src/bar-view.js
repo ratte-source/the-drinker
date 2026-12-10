@@ -1,5 +1,5 @@
 /* My bar: the shelf grouped by type, ingredient search, and the user's own bar items.
-   Shares state with app.js (classic scripts share one global scope). */
+   Shares state with the other page scripts (classic scripts share one global scope). */
 
 const BAR_DEFAULTS = [
   'Gin',
@@ -23,6 +23,35 @@ const BAR_DEFAULTS = [
   'Soda water',
 ];
 let editingItemKey = null;
+// Bottle details (fill level, opened date, size, price) for items on the shelf.
+const BOTTLES_KEY = 'drinker-bottles-v1';
+const CURRENCIES = [
+  'USD',
+  'EUR',
+  'GBP',
+  'CAD',
+  'AUD',
+  'NZD',
+  'JPY',
+  'CHF',
+  'SEK',
+  'NOK',
+  'DKK',
+  'MXN',
+];
+let bottles = Bottles.sanitize(readStore(BOTTLES_KEY, {}));
+let currency = CURRENCIES.includes(readStore('drinker-currency', 'USD'))
+  ? readStore('drinker-currency', 'USD')
+  : 'USD';
+let detailsKey = null;
+const money = (n) => new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(n);
+const LEVEL_NAMES = {
+  100: 'Full',
+  75: '¾ full',
+  50: 'Half full',
+  25: '¼ full',
+  10: 'Almost empty',
+};
 
 function saveBar() {
   try {
@@ -97,6 +126,7 @@ function renderBar() {
     $('#bar-no-results').innerHTML =
       `${visible.length ? 'Not what you meant?' : 'Nothing matches that yet.'} <button class="link-button" id="add-typed-item">Add “${escapeHtml(query)}” as your own item</button>`;
 
+  renderAttention();
   const groups = Bar.categories
     .map((category) => [
       category,
@@ -114,7 +144,7 @@ function renderBar() {
         .join('')
     : '<p class="shelf-empty">Your shelf is empty. Add what you have from the list on the right, or add your own item.</p>';
 
-  const status = drinks.map(preferredDrink).map(availabilityOf);
+  const status = visibleDrinks().map(preferredDrink).map(availabilityOf);
   $('#stat-stocked').textContent = pantry.size;
   $('#stat-ready').textContent = status.filter((a) => a.ready).length;
   $('#stat-one').textContent = status.filter((a) => a.missing.length === 1).length;
@@ -143,9 +173,10 @@ function adviceDrinks(list) {
   return list.length > shown.length ? `${links} and ${list.length - shown.length} more` : links;
 }
 function renderAdvice() {
-  const { singles, pairs } = Bar.shoppingAdvice(drinks.map(preferredDrink), pantry, {
+  const { singles, pairs } = Bar.shoppingAdvice(visibleDrinks().map(preferredDrink), pantry, {
     ignoreGarnishes,
     extra: barRules,
+    swaps: allowSwaps,
   });
   const empty = (text) => `<li class="advice-empty">${text}</li>`;
   $('#advice-singles').innerHTML = singles.length
@@ -174,7 +205,92 @@ function shelfChip(key) {
   const countsAs = item?.countsAs
     ? `<small>counts as ${escapeHtml(Bar.label(item.countsAs))}</small>`
     : '';
-  return `<button class="owned-chip${item ? ' custom' : ''}" data-remove="${escapeHtml(key)}" aria-label="Remove ${escapeHtml(labelFor(key))} from my bar">${item ? '<span class="chip-mark" aria-hidden="true">◆</span>' : ''}${escapeHtml(labelFor(key))}${countsAs} <span aria-hidden="true">×</span></button>`;
+  const b = bottles[key];
+  const st = Bottles.status(key, b);
+  const level =
+    b?.level !== null && b?.level !== undefined
+      ? `<span class="chip-level" style="--level:${b.level}%" title="${LEVEL_NAMES[b.level] ?? b.level + '%'}" aria-hidden="true"></span>`
+      : '';
+  const flags =
+    (st.low ? '<span class="chip-flag">low</span>' : '') +
+    (st.stale ? '<span class="chip-flag stale">check</span>' : '');
+  const name = escapeHtml(labelFor(key));
+  return `<span class="owned-chip${item ? ' custom' : ''}${detailsKey === key ? ' selected' : ''}"><button class="chip-name" data-details="${escapeHtml(key)}" aria-label="Bottle details for ${name}">${item ? '<span class="chip-mark" aria-hidden="true">◆</span>' : ''}${name}${countsAs}${level}${flags}</button><button class="chip-remove" data-remove="${escapeHtml(key)}" aria-label="Remove ${name} from my bar">×</button></span>`;
+}
+
+/** "About $1.85 a serving from your bottles", when any ingredient's bottle has a price. */
+function costNote(d) {
+  if (!pantry.size) return '';
+  const c = Bottles.drinkCost(d, availabilityOf(d), bottles);
+  if (!c.priced) return '';
+  return `<p class="cost-note">About ${money(c.cost * servings)} ${servings === 1 ? 'a serving' : `for ${servings} servings`} from your bottles${c.priced < c.measured ? ` (${c.priced} of ${c.measured} measured ingredients priced)` : ''}.</p>`;
+}
+
+// Bottle details
+function renderAttention() {
+  const low = [];
+  const stale = [];
+  for (const key of pantry) {
+    const st = Bottles.status(key, bottles[key]);
+    if (st.low) low.push(key);
+    if (st.stale) stale.push([key, st.opened]);
+  }
+  const link = (key, extra = '') =>
+    `<button class="link-button" data-details="${escapeHtml(key)}">${escapeHtml(labelFor(key))}${extra}</button>`;
+  const parts = [];
+  if (low.length)
+    parts.push(`<p><strong>Running low:</strong> ${low.map((k) => link(k)).join(', ')}</p>`);
+  if (stale.length)
+    parts.push(
+      `<p><strong>Opened a while ago:</strong> ${stale.map(([k, days]) => link(k, ` (${plural(days, 'day')})`)).join(', ')}</p>`,
+    );
+  $('#bar-attention').innerHTML = parts.join('');
+  $('#bar-attention').hidden = !parts.length;
+}
+function openBottleDetails(key) {
+  detailsKey = key;
+  const b = bottles[key] ?? {};
+  const life = Bottles.shelfLife(key);
+  $('#bottle-name').textContent = labelFor(key);
+  $('#bottle-level').value = b.level ?? '';
+  $('#bottle-opened').value = b.opened ?? '';
+  $('#bottle-opened').max = new Date().toISOString().slice(0, 10);
+  $('#bottle-size').value = b.size ?? '';
+  $('#bottle-price').value = b.price ?? '';
+  $('#bottle-currency').value = currency;
+  $('#bottle-tip').textContent = life?.tip ?? '';
+  $('#bottle-message').textContent = '';
+  $('#bottle-form').hidden = false;
+  renderBar();
+  $('#bottle-level').focus();
+}
+function closeBottleDetails() {
+  const key = detailsKey;
+  detailsKey = null;
+  $('#bottle-form').hidden = true;
+  renderBar();
+  if (key) document.querySelector(`[data-details="${CSS.escape(key)}"]`)?.focus();
+}
+function saveBottleDetails(e) {
+  e.preventDefault();
+  if (!detailsKey) return;
+  const next = Bottles.sanitize({
+    ...bottles,
+    [detailsKey]: {
+      level: $('#bottle-level').value === '' ? null : Number($('#bottle-level').value),
+      opened: $('#bottle-opened').value || null,
+      size: $('#bottle-size').value === '' ? null : Number($('#bottle-size').value),
+      price: $('#bottle-price').value === '' ? null : Number($('#bottle-price').value),
+    },
+  });
+  if (!commitList(BOTTLES_KEY, next)) return;
+  bottles = next;
+  currency = $('#bottle-currency').value;
+  store('drinker-currency', currency);
+  const name = labelFor(detailsKey);
+  closeBottleDetails();
+  render();
+  showToast(`Saved details for ${name}.`);
 }
 
 // Your own items
@@ -271,12 +387,28 @@ function initializeBarView() {
       .find((b) => b.dataset.toggle === key)
       ?.focus({ preventScroll: true });
   });
+  $('#view-bar').addEventListener('click', (e) => {
+    const details = e.target.closest('[data-details]');
+    if (details) openBottleDetails(details.dataset.details);
+  });
   $('#bar-owned').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-remove]');
     if (!chip) return;
+    if (detailsKey === chip.dataset.remove) closeBottleDetails();
     changePantry(() => pantry.delete(chip.dataset.remove));
     $('#bar-search').focus({ preventScroll: true });
   });
+  $('#bottle-currency').innerHTML = CURRENCIES.map((c) => `<option>${c}</option>`).join('');
+  $('#bottle-form').addEventListener('submit', saveBottleDetails);
+  $('#close-bottle').onclick = closeBottleDetails;
+  $('#bottle-today').onclick = () =>
+    ($('#bottle-opened').value = new Date().toISOString().slice(0, 10));
+  $('#remove-bottle').onclick = () => {
+    const key = detailsKey;
+    closeBottleDetails();
+    changePantry(() => pantry.delete(key));
+    showToast(`Removed ${labelFor(key)} from your shelf.`);
+  };
   $('#bar-no-results').addEventListener('click', (e) => {
     if (e.target.id === 'add-typed-item') openItemForm({ name: $('#bar-search').value.trim() });
   });

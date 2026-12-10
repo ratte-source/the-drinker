@@ -33,6 +33,10 @@
       ingredients: fields.ingredients,
       basedOn: isRecipeId(input.basedOn) && input.basedOn !== input.id ? input.basedOn : null,
       createdAt: Number.isFinite(created) ? new Date(created).toISOString() : null,
+      // A photo's version stamp; the image itself lives in the app's user-data folder.
+      ...(typeof input.photo === 'string' && /^\d{1,16}$/.test(input.photo)
+        ? { photo: input.photo }
+        : {}),
     };
   }
 
@@ -81,6 +85,7 @@
       garnish: '#e3a64b',
       custom: true,
       basedOn: custom.basedOn,
+      photo: custom.photo ?? null,
     };
   }
 

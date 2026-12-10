@@ -32,6 +32,8 @@ initializeCreations();
 initializeUpdates();
 initializeOffline();
 initializeParty();
+initializeJournal();
+initializeAutoBackup();
 rebuildControls();
 render();
 routeFromHash();

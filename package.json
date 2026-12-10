@@ -1,7 +1,7 @@
 {
   "name": "the-drinker",
   "productName": "The Drinker",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "A desktop cocktail handbook: discover recipes, mix from your own bar, and keep personal versions.",
   "license": "MIT",
@@ -17,7 +17,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test \"test/*.test.cjs\"",
-    "check": "prettier --check . && node --check src/catalog.js && node --check src/bar.js && node --check src/personal.js && node --check src/custom.js && node --check src/party.js && node --check src/backup.js && node --check src/app.js && node --check src/bar-view.js && node --check src/creations-view.js && node --check src/updates.js && node --check src/party-view.js && node --check src/offline.js && node --check src/boot.js && node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/updater.cjs && node --check electron/photo-cache.cjs && node --check electron/catalog-service.cjs && node --check electron/key-store.cjs",
+    "check": "prettier --check . && node scripts/check-syntax.cjs",
     "format": "prettier --write .",
     "pack": "electron-builder --win --dir",
     "dist": "electron-builder --win --publish never"

@@ -2631,3 +2631,281 @@ button.stat:hover {
   margin-top: 10px;
   accent-color: var(--accent);
 }
+
+/* ---------- Sorting and duplicates ---------- */
+.results-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.results-line .link-button {
+  color: var(--accent);
+}
+
+/* ---------- Tasting log ---------- */
+.version-badge.tasted {
+  color: #ffd27a;
+}
+.journal-panel {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.journal-panel h3 {
+  margin: 4px 0 12px;
+}
+.log-form {
+  margin-bottom: 14px;
+}
+.star-input {
+  border: 0;
+  padding: 0;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.star-input legend {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.star-input button[data-star] {
+  background: none;
+  border: 0;
+  font-size: 26px;
+  line-height: 1;
+  color: #ffd27a;
+  padding: 2px 3px;
+}
+.star-input .link-button {
+  font-size: 12px !important;
+  color: var(--muted) !important;
+  margin-left: 10px;
+}
+.log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.log-list li {
+  position: relative;
+  padding: 10px 30px 10px 0;
+  border-bottom: 1px solid #1d2633;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.log-list p {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.log-list small {
+  color: #8693a8;
+}
+.log-list .remove-button {
+  position: absolute;
+  right: 0;
+  top: 8px;
+}
+.log-date {
+  font-size: 12px;
+  color: var(--muted);
+}
+.log-stars {
+  color: #ffd27a;
+  letter-spacing: 1px;
+}
+#mix-progress .link-button {
+  margin-left: 10px;
+}
+
+/* ---------- Bottle details ---------- */
+.owned-chip {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+.owned-chip button {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+.chip-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px 8px 12px;
+}
+.chip-remove {
+  padding: 0 11px 0 7px;
+  opacity: 0.75;
+}
+.chip-remove:hover {
+  opacity: 1;
+  color: var(--pink) !important;
+}
+.owned-chip.selected {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.owned-chip small {
+  margin-left: 0;
+}
+.chip-level {
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, currentColor var(--level), #ffffff22 var(--level));
+  opacity: 0.85;
+}
+.chip-flag {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: #4a2a12;
+  color: #ffb066;
+}
+.chip-flag.stale {
+  background: #3d1b30;
+  color: #ff9ed2;
+}
+.bar-attention {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-left: 2px solid #ffb066;
+  background: #2a1e14;
+  font-size: 13px;
+}
+.bar-attention p {
+  margin: 3px 0;
+}
+.bottle-form {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #111b27;
+}
+.bottle-form h4 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.bottle-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.bottle-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.bottle-fields input,
+.bottle-fields select {
+  background: #0a1019;
+  border: 1px solid #303b4b;
+  border-radius: 4px;
+  color: var(--ink);
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 13px;
+  min-width: 0;
+}
+.date-row {
+  display: flex;
+  gap: 6px;
+}
+.date-row input {
+  flex: 1;
+}
+.date-row button {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #17222f;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.cost-note {
+  font-size: 13px;
+  color: #ffd27a;
+  margin: 8px 0 0;
+}
+@media (max-width: 560px) {
+  .bottle-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Automatic backups ---------- */
+.settings-subhead {
+  margin: 22px 0 6px;
+  font-size: 14px;
+}
+.auto-backup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 10px 0;
+}
+.auto-backup-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.auto-backup-row select {
+  background: #0a1019;
+  border: 1px solid #303b4b;
+  border-radius: 4px;
+  color: var(--ink);
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* ---------- Bar-side mode ---------- */
+.barside-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 10px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.barside-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.barside-controls button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+/* In bar-side mode the recipe dialog fills the narrow window, with less around it. */
+body.barside #recipe {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+}
+body.barside .mix-note,
+body.barside #recipe-content > .recipe-note {
+  display: none;
+}
+body.barside .mix-columns {
+  grid-template-columns: 1fr;
+}

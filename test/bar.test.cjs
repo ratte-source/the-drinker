@@ -55,3 +55,29 @@ test('mixing checklist splits sentences without splitting decimal amounts', () =
     'Strain and serve.',
   ]);
 });
+
+test('close swaps count only when allowed, and only in the right direction', () => {
+  const Bar = require('../src/bar.js');
+  const margarita = {
+    ingredients: [
+      ['Tequila', '2 oz', 'source'],
+      ['Triple sec', '1 oz', 'source'],
+      ['Lime juice', '1 oz', 'source'],
+      ['Lime wedge', 'Garnish', 'source'],
+    ],
+  };
+  const shelf = ['blanco tequila', 'grand marnier', 'lime'];
+  assert.equal(Bar.availability(margarita, shelf).ready, false);
+  const swapped = Bar.availability(margarita, shelf, true, {}, true);
+  assert.equal(swapped.ready, true);
+  assert.deepEqual(
+    swapped.swapped.map((s) => [s.ingredient, s.using]),
+    [
+      ['Triple sec', 'grand marnier'],
+      ['Lime juice', 'lime'],
+    ],
+  );
+  assert.deepEqual(Bar.swapsFor('lime'), [], 'lime juice is no stand-in for a lime');
+  const { singles } = Bar.shoppingAdvice([margarita], ['tequila', 'lime'], { swaps: true });
+  assert.equal(singles[0].key, 'triple sec');
+});
