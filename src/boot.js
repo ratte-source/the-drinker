@@ -1,0 +1,46 @@
+/* Section navigation and startup. Loaded last, after every view script. */
+
+const VIEWS = ['drinks', 'bar', 'creations'];
+
+/** Shows one section. Keeps the address in step so the tab links and Back button work. */
+function showView(name, { scrollTo = null } = {}) {
+  if (!VIEWS.includes(name)) name = 'drinks';
+  for (const view of VIEWS) $('#view-' + view).hidden = view !== name;
+  document.querySelectorAll('[data-view]').forEach((tab) => {
+    if (tab.dataset.view === name) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  });
+  if (!scrollTo && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  if (scrollTo) document.querySelector(scrollTo)?.scrollIntoView({ block: 'start' });
+  else window.scrollTo(0, 0);
+}
+function routeFromHash() {
+  const hash = location.hash.slice(1);
+  const target = hash && !VIEWS.includes(hash) ? document.getElementById(hash) : null;
+  if (VIEWS.includes(hash)) showView(hash);
+  else if (target && $('#view-drinks').contains(target))
+    showView('drinks', { scrollTo: '#' + hash });
+  else showView('drinks');
+}
+window.addEventListener('hashchange', routeFromHash);
+
+initializeNotebook();
+initializeMixing();
+initializeBarView();
+initializeCreations();
+rebuildControls();
+render();
+routeFromHash();
+try {
+  // Older browser builds kept a full catalog copy here; the desktop app caches it on disk instead.
+  localStorage.removeItem('drinker-catalog-v1');
+} catch {}
+$('#retry-catalog').onclick = () => loadCatalog({ force: true });
+loadCatalog();
+try {
+  const notice = sessionStorage.getItem(RESTORE_NOTICE_KEY);
+  if (notice) {
+    sessionStorage.removeItem(RESTORE_NOTICE_KEY);
+    setTimeout(() => showToast(notice), 300);
+  }
+} catch {}

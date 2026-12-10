@@ -272,9 +272,14 @@ const storedSaved = readStore('drinker-saved', []);
 let saved = new Set(
   Array.isArray(storedSaved) ? storedSaved.filter((x) => typeof x === 'string') : [],
 );
-let drinks = [...starterDrinks],
+// Catalog drinks (starters or imported) plus the user's own drinks make up `drinks`.
+let catalogDrinks = [...starterDrinks],
+  customDrinks = Custom.sanitizeDrinks(readStore('drinker-custom-drinks-v1', [])),
+  customIngredients = Custom.sanitizeIngredients(readStore('drinker-custom-ingredients-v1', [])),
+  barRules = Custom.rulesFor(customIngredients);
+let drinks = composeDrinks(),
   base = 'All spirits',
-  onlySaved = false,
+  collectionMode = 'all',
   pantry = new Set(
     (Array.isArray(readStore('drinker-bar', [])) ? readStore('drinker-bar', []) : [])
       .filter((x) => typeof x === 'string')
@@ -295,8 +300,33 @@ let notebook = Personal.sanitize(readStore('drinker-notebook-v1', {})),
   selectedVersion = null,
   editingVersion = null,
   undoVersion = null,
+  confirmingDelete = false,
   notebookMessage = '';
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const entryFor = (id) => notebook[id] || Personal.empty();
+const availabilityOf = (d) => Bar.availability(d, pantry, ignoreGarnishes, barRules);
+const customItemFor = (key) => customIngredients.find((i) => i.key === key);
+const labelFor = (key) => customItemFor(key)?.name ?? Bar.label(key);
+const derivedFrom = (id) => customDrinks.filter((c) => c.basedOn === id);
+function composeDrinks() {
+  return [...catalogDrinks, ...customDrinks.map((c) => Custom.toDrink(c, barRules))].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+}
+function rebuildDrinks() {
+  drinks = composeDrinks();
+  rebuildControls();
+  render();
+}
+function commitList(key, list) {
+  try {
+    localStorage.setItem(key, JSON.stringify(list));
+    return true;
+  } catch {
+    showToast('Could not save: local storage is unavailable or full.');
+    return false;
+  }
+}
 const preferredDrink = (d) => Personal.resolve(d, entryFor(d.id));
 // The open recipe keeps its last-known source even if a catalog refresh drops it.
 const openedOriginal = () => drinks.find((d) => d.id === opened) ?? openedBase;
@@ -327,7 +357,7 @@ function render() {
     .filter(
       (d) =>
         (base === 'All spirits' || (d.bases || [d.base]).includes(base)) &&
-        (!onlySaved || saved.has(d.id)) &&
+        (collectionMode === 'all' || (collectionMode === 'saved' ? saved.has(d.id) : d.custom)) &&
         (!query ||
           [d.name, ...(d.bases || [d.base]), ...d.ingredients.map((i) => i[0])]
             .join(' ')
@@ -335,16 +365,18 @@ function render() {
             .includes(query)) &&
         (availabilityMode === 'all' ||
           (availabilityMode === 'ready'
-            ? Bar.availability(d, pantry, ignoreGarnishes).ready
-            : Bar.availability(d, pantry, ignoreGarnishes).missing.length === 1)),
+            ? availabilityOf(d).ready
+            : availabilityOf(d).missing.length === 1)),
     );
   $('#count').textContent = list.length;
   // Count only saved drinks in the current catalog; IDs are kept in case a drink returns.
   $('#saved-count').textContent = drinks.filter((d) => saved.has(d.id)).length;
+  $('#mine-count').textContent = customDrinks.length;
   $('#empty').hidden = !!list.length;
   for (const [id, active] of [
-    ['all', !onlySaved],
-    ['favorites', onlySaved],
+    ['all', collectionMode === 'all'],
+    ['favorites', collectionMode === 'saved'],
+    ['mine', collectionMode === 'mine'],
   ]) {
     $('#' + id).classList.toggle('active', active);
     $('#' + id).setAttribute('aria-pressed', active);
@@ -355,13 +387,28 @@ function render() {
   });
   $('#result-label').textContent =
     `${list.length} ${list.length === 1 ? 'drink' : 'drinks'} · ${availabilityMode === 'ready' ? 'Ready from your bar' : availabilityMode === 'one' ? 'One ingredient away' : 'Explore the collection'}`;
-  $('#cards').innerHTML = list
-    .map(
-      (d) =>
-        `<article class="card"><button class="card-open" data-open="${d.id}" aria-label="View ${escapeHtml(d.name)} recipe">${art(d)}<div class="card-body"><span class="card-meta">${escapeHtml(d.base)} / ${escapeHtml(d.method)}</span><h3>${escapeHtml(d.name)}</h3><p>${escapeHtml(d.description)}</p>${d.personalVersion ? `<div class="version-badge">★ ${escapeHtml(d.personalVersion)}</div>` : entryFor(d.id).notes ? '<div class="version-badge">✎ Personal notes</div>' : ''}${availabilityBadge(d)}<div class="card-bottom"><span>${d.ingredients.length} ingredients · ${escapeHtml(d.glass)}</span><span>Explore recipe ↗</span></div></div></button><button class="save" data-save="${d.id}" aria-label="${saved.has(d.id) ? 'Unsave' : 'Save'} ${escapeHtml(d.name)}" aria-pressed="${saved.has(d.id)}">${saved.has(d.id) ? '♥' : '♡'}</button></article>`,
-    )
-    .join('');
+  $('#cards').innerHTML = list.map(cardHtml).join('');
   watchImages($('#cards'));
+  renderCreations();
+  updateTabCounts();
+}
+function cardHtml(d) {
+  return `<article class="card"><button class="card-open" data-open="${d.id}" aria-label="View ${escapeHtml(d.name)} recipe">${art(d)}<div class="card-body"><span class="card-meta">${escapeHtml(d.base)} / ${escapeHtml(d.method)}</span><h3>${escapeHtml(d.name)}</h3><p>${escapeHtml(d.description)}</p>${cardBadges(d)}${availabilityBadge(d)}<div class="card-bottom"><span>${d.ingredients.length} ingredients · ${escapeHtml(d.glass)}</span><span>Explore recipe ↗</span></div></div></button><button class="save" data-save="${d.id}" aria-label="${saved.has(d.id) ? 'Unsave' : 'Save'} ${escapeHtml(d.name)}" aria-pressed="${saved.has(d.id)}">${saved.has(d.id) ? '♥' : '♡'}</button></article>`;
+}
+// Badges tie originals and creations together: your versions, your drinks based on this one.
+function cardBadges(d) {
+  const badges = [];
+  if (d.custom) badges.push('<div class="version-badge mine">◆ Your drink</div>');
+  if (d.personalVersion)
+    badges.push(`<div class="version-badge">★ ${escapeHtml(d.personalVersion)}</div>`);
+  const derived = d.custom ? 0 : derivedFrom(d.id).length;
+  if (derived)
+    badges.push(
+      `<div class="version-badge mine">◆ ${plural(derived, 'drink')} of yours based on this</div>`,
+    );
+  if (!badges.length && entryFor(d.id).notes)
+    badges.push('<div class="version-badge">✎ Personal notes</div>');
+  return badges.join('');
 }
 function recipeContent() {
   if (mixing) {
@@ -375,14 +422,17 @@ function recipeContent() {
   const d = currentDrink();
   if (!d) return;
   $('#recipe-content').innerHTML =
-    `${art(d, true)}<p class="eyebrow">${escapeHtml(d.base)} / ${escapeHtml(d.method)} / ${escapeHtml(d.glass)}</p><h2 id="recipe-title">${escapeHtml(d.name)}</h2><p>${escapeHtml(d.description)}</p>${versionControls(d)}${recipeAvailability(d)}<button class="primary-button" id="start-mixing">Let’s make it ↗</button><h3>Ingredients <small id="serving-summary">(${servings} ${servings === 1 ? 'serving' : 'servings'})</small></h3>${scalingControls('recipe')}<p class="scaling-note">${scalingNote()}</p><ul id="recipe-amounts">${d.ingredients.map((i) => `<li><strong>${escapeHtml(scaledAmount(i))}</strong> ${escapeHtml(i[0])}</li>`).join('')}</ul><h3>Make it</h3><p class="instructions">${escapeHtml(d.steps)}</p><p class="recipe-note">${d.source ? `${d.personalVersion ? 'Original recipe and photo' : 'Recipe and photo'}: <a href="https://www.thecocktaildb.com/drink/${d.sourceId}" target="_blank" rel="noopener noreferrer">TheCocktailDB ↗</a>.` : 'Built-in starter recipe.'} Measures use 1 oz ≈ 30 ml. Other measures are shown as supplied.</p>`;
+    `${art(d, true)}<p class="eyebrow">${escapeHtml(d.base)} / ${escapeHtml(d.method)} / ${escapeHtml(d.glass)}</p><h2 id="recipe-title">${escapeHtml(d.name)}</h2><p>${escapeHtml(d.description)}</p>${d.custom ? customControls(d) : versionControls(d)}${recipeAvailability(d)}<button class="primary-button" id="start-mixing">Let’s make it ↗</button><h3>Ingredients <small id="serving-summary">(${servings} ${servings === 1 ? 'serving' : 'servings'})</small></h3>${scalingControls('recipe')}<p class="scaling-note">${scalingNote()}</p><ul id="recipe-amounts">${d.ingredients.map((i) => `<li><strong>${escapeHtml(scaledAmount(i))}</strong> ${escapeHtml(i[0])}</li>`).join('')}</ul><h3>Make it</h3><p class="instructions">${escapeHtml(d.steps)}</p><p class="recipe-note">${d.source ? `${d.personalVersion ? 'Original recipe and photo' : 'Recipe and photo'}: <a href="https://www.thecocktaildb.com/drink/${d.sourceId}" target="_blank" rel="noopener noreferrer">TheCocktailDB ↗</a>.` : d.custom ? 'Your own recipe.' : 'Built-in starter recipe.'} Measures use 1 oz ≈ 30 ml. Other measures are shown as supplied.</p>`;
   $('#recipe-content').insertAdjacentHTML('beforeend', notebookPanel());
   watchImages($('#recipe-content'));
 }
 $('#recipe').setAttribute('aria-labelledby', 'recipe-title');
-function openRecipe(id) {
+function openRecipe(id, version) {
   servings = 1;
-  selectedVersion = entryFor(id).preferred;
+  selectedVersion = entryFor(id).versions.some((v) => v.id === version)
+    ? version
+    : entryFor(id).preferred;
+  confirmingDelete = false;
   editingVersion = null;
   undoVersion = null;
   notebookMessage = '';
@@ -392,12 +442,14 @@ function openRecipe(id) {
   openedBase = drinks.find((d) => d.id === id) ?? null;
   recipeContent();
   $('#recipe-content h2').id = 'recipe-title';
-  $('#recipe').showModal();
+  if (!$('#recipe').open) $('#recipe').showModal();
+  $('#recipe').scrollTop = 0;
 }
-$('#cards').addEventListener('click', (e) => {
+// Cards and creation rows live in several views; one listener handles them all.
+$('main').addEventListener('click', (e) => {
   const open = e.target.closest('[data-open]'),
     save = e.target.closest('[data-save]');
-  if (open) openRecipe(open.dataset.open);
+  if (open) openRecipe(open.dataset.open, open.dataset.version);
   if (save) {
     const id = save.dataset.save;
     saved.has(id) ? saved.delete(id) : saved.add(id);
@@ -413,14 +465,15 @@ $('#filters').addEventListener('click', (e) => {
   }
 });
 $('#search').addEventListener('input', render);
-$('#all').onclick = () => {
-  onlySaved = false;
-  render();
-};
-$('#favorites').onclick = () => {
-  onlySaved = true;
-  render();
-};
+for (const [id, mode] of [
+  ['all', 'all'],
+  ['favorites', 'saved'],
+  ['mine', 'mine'],
+])
+  $('#' + id).onclick = () => {
+    collectionMode = mode;
+    render();
+  };
 $('#units').onchange = (e) => {
   units = e.target.value;
   store('drinker-units', units);
@@ -429,44 +482,9 @@ $('#units').onchange = (e) => {
     $('#recipe-content h2').id = 'recipe-title';
   }
 };
-$('#pantry-toggle').onclick = () => {
-  const hidden = !$('#pantry').hidden;
-  $('#pantry').hidden = hidden;
-  $('#pantry-toggle').setAttribute('aria-expanded', !hidden);
-};
-$('#ingredient-options').onchange = (e) => {
-  if (!e.target.matches('input[type=checkbox]')) return;
-  changePantry(() =>
-    e.target.checked ? pantry.add(e.target.value) : pantry.delete(e.target.value),
-  );
-  [...document.querySelectorAll('#ingredient-options input')]
-    .find((i) => i.value === e.target.value)
-    ?.focus({ preventScroll: true });
-};
-function changePantry(update) {
-  update();
-  clearedPantry = null;
-  saveBar();
-  renderBar();
-  render();
-}
-$('#clear-pantry').onclick = () => {
-  if (!pantry.size) return;
-  const previous = new Set(pantry);
-  changePantry(() => pantry.clear());
-  clearedPantry = previous;
-  renderBar();
-  $('#undo-clear-pantry').focus();
-};
-$('#undo-clear-pantry').onclick = () => {
-  const previous = clearedPantry;
-  if (!previous) return;
-  changePantry(() => previous.forEach((x) => pantry.add(x)));
-  $('#clear-pantry').focus();
-};
 $('#reset').onclick = () => {
   base = 'All spirits';
-  onlySaved = false;
+  collectionMode = 'all';
   $('#search').value = '';
   availabilityMode = 'all';
   $('#availability').value = 'all';
@@ -474,7 +492,7 @@ $('#reset').onclick = () => {
 };
 function requestRecipeClose() {
   if (editingVersion) {
-    $('#version-status').textContent = 'Save your version or cancel changes before closing.';
+    $('#version-status').textContent = 'Save your changes or cancel before closing.';
     $('#cancel-version').focus();
     return;
   }
@@ -506,17 +524,15 @@ function applyCatalog(payload) {
     byName.delete(key(seed.name));
     return { ...match, id: seed.id };
   });
-  drinks = [...merged, ...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
-  rebuildControls();
-  render();
+  catalogDrinks = [...merged, ...byName.values()];
+  rebuildDrinks();
   // Leave open recipe drafts and active checklists undisturbed by catalog refresh.
   return imported.length;
 }
 function resetCatalog() {
-  if (!drinks.some((d) => d.source)) return;
-  drinks = [...starterDrinks];
-  rebuildControls();
-  render();
+  if (!catalogDrinks.some((d) => d.source)) return;
+  catalogDrinks = [...starterDrinks];
+  rebuildDrinks();
 }
 let loading = false;
 function commitNotebook(next) {
@@ -537,7 +553,20 @@ function refreshPersonal() {
 }
 function versionControls(d) {
   const e = entryFor(opened);
-  return `<section class="version-controls"><label>Recipe version<select id="recipe-version"><option value="">Original recipe${!e.preferred ? ' · Default' : ''}</option>${e.versions.map((v) => `<option value="${escapeHtml(v.id)}" ${v.id === selectedVersion ? 'selected' : ''}>${escapeHtml(v.title)}${e.preferred === v.id ? ' · Preferred' : ''}</option>`).join('')}</select></label><p>${d.personalVersion ? `Your version: ${escapeHtml(d.personalVersion)}. The original recipe remains available.` : 'Viewing the original recipe.'}</p><div class="notebook-actions"><button id="create-version">Make it my own</button>${d.personalVersion ? '<button id="edit-version">Edit this version</button><button id="delete-version">Delete version</button>' : ''}${selectedVersion !== e.preferred ? `<button id="prefer-version">${selectedVersion ? 'Make preferred' : 'Use original by default'}</button>` : ''}</div><p class="notebook-status" role="status">${escapeHtml(notebookMessage)}</p>${undoVersion ? '<button id="undo-version">Undo deletion</button>' : ''}</section>`;
+  return `<section class="version-controls"><label>Recipe version<select id="recipe-version"><option value="">Original recipe${!e.preferred ? ' · Default' : ''}</option>${e.versions.map((v) => `<option value="${escapeHtml(v.id)}" ${v.id === selectedVersion ? 'selected' : ''}>${escapeHtml(v.title)}${e.preferred === v.id ? ' · Preferred' : ''}</option>`).join('')}</select></label><p>${d.personalVersion ? `Your version: ${escapeHtml(d.personalVersion)}. The original recipe remains available.` : 'Viewing the original recipe.'}</p>${derivedLinks(opened)}<div class="notebook-actions"><button id="create-version">Make it my own</button><button id="new-from-this">Start a new drink from this</button>${d.personalVersion ? '<button id="edit-version">Edit this version</button><button id="delete-version">Delete version</button>' : ''}${selectedVersion !== e.preferred ? `<button id="prefer-version">${selectedVersion ? 'Make preferred' : 'Use original by default'}</button>` : ''}</div><p class="notebook-status" role="status">${escapeHtml(notebookMessage)}</p>${undoVersion ? '<button id="undo-version">Undo deletion</button>' : ''}</section>`;
+}
+function derivedLinks(id) {
+  const derived = derivedFrom(id);
+  return derived.length
+    ? `<p class="creation-links">Your drinks based on this: ${derived.map((c) => `<button class="link-button" data-open="${escapeHtml(c.id)}">${escapeHtml(c.name)} ↗</button>`).join(', ')}</p>`
+    : '';
+}
+function customControls(d) {
+  const original = d.basedOn ? drinks.find((x) => x.id === d.basedOn) : null;
+  const confirm = confirmingDelete
+    ? `<div class="confirm-delete" role="alert"><p>Delete “${escapeHtml(d.name)}”? Its notes go too. This can't be undone.</p><div class="notebook-actions"><button id="confirm-delete-drink" class="danger-button">Delete drink</button><button id="keep-drink">Keep it</button></div></div>`
+    : '';
+  return `<section class="version-controls"><p>${original ? `Your drink, based on <button class="link-button" data-open="${escapeHtml(original.id)}">${escapeHtml(original.name)} ↗</button>.` : 'Your drink, made from scratch.'}</p><div class="notebook-actions"><button id="edit-drink">Edit drink</button><button id="new-from-this">Duplicate as new drink</button><button id="delete-drink">Delete drink</button></div>${confirm}<p class="notebook-status" role="status">${escapeHtml(notebookMessage)}</p></section>`;
 }
 function notebookPanel() {
   return `<section class="notebook-panel" aria-labelledby="notebook-title"><p class="eyebrow">YOUR FLAVOR NOTES</p><h3 id="notebook-title">Personal notes</h3><label for="personal-notes">Tasting notes, favorite bottles, or what to try next</label><textarea id="personal-notes" maxlength="10000" rows="4" placeholder="A little less sweetness next time…">${escapeHtml(entryFor(opened).notes)}</textarea><p id="notes-status" role="status">Saved automatically on this computer. Notes apply to all versions of this drink.</p></section>`;
@@ -564,14 +593,78 @@ function startVersionEditor(existing) {
   renderVersionEditor();
   $('#version-name').focus();
 }
+const draftIngredients = (d) =>
+  d.ingredients.map((i) => [i[0], i[2] === 'source' ? i[1] : Catalog.measure(i, 'oz'), 'source']);
+// Opens the editor for one of the user's own drinks: new and blank, new from a recipe, or existing.
+function startDrinkEditor(mode) {
+  const d = mode === 'from' ? currentDrink() : null;
+  const existing = mode === 'edit' ? customDrinks.find((c) => c.id === opened) : null;
+  editingVersion = existing
+    ? { ...structuredClone(existing), title: existing.name }
+    : {
+        id: Custom.newDrinkId(),
+        title: d ? 'My ' + d.name.replace(/^My /, '') : '',
+        description: '',
+        glass: d?.glass ?? '',
+        method: d?.method ?? '',
+        steps: d?.steps ?? '',
+        ingredients: d ? draftIngredients(d) : [['', '', 'source']],
+        basedOn: d ? (d.custom ? d.basedOn : d.id) : null,
+      };
+  editingVersion.kind = 'drink';
+  editingVersion.isNew = !existing;
+  editingVersion.returnTo = opened;
+  notebookMessage = '';
+  renderVersionEditor();
+  $('#version-name').focus();
+}
+function newDrink() {
+  servings = 1;
+  selectedVersion = null;
+  undoVersion = null;
+  confirmingDelete = false;
+  mixing = false;
+  $('#recipe').classList.remove('mixing');
+  opened = null;
+  openedBase = null;
+  startDrinkEditor('new');
+  if (!$('#recipe').open) $('#recipe').showModal();
+  $('#version-name').focus();
+}
+function saveCustomDrink(draft) {
+  const existing = customDrinks.find((c) => c.id === draft.id);
+  const drink = Custom.validateDrink({
+    ...draft,
+    name: draft.title,
+    createdAt: existing?.createdAt ?? new Date().toISOString(),
+  });
+  const next = existing
+    ? customDrinks.map((c) => (c.id === drink.id ? drink : c))
+    : [...customDrinks, drink];
+  if (next.length > Custom.MAX_DRINKS) throw Error('You have reached the limit of saved drinks.');
+  if (!commitList('drinker-custom-drinks-v1', next))
+    throw Error('Could not save: local storage is unavailable or full.');
+  customDrinks = next;
+  return drink;
+}
+function deleteCustomDrink(id) {
+  const next = customDrinks.filter((c) => c.id !== id);
+  if (!commitList('drinker-custom-drinks-v1', next)) return false;
+  customDrinks = next;
+  const { [id]: _removed, ...rest } = notebook;
+  commitNotebook(rest);
+  if (saved.delete(id)) store('drinker-saved', [...saved]);
+  return true;
+}
 function readVersionDraft() {
   editingVersion = {
     ...editingVersion,
     title: $('#version-name').value,
+    description: $('#version-description')?.value ?? editingVersion.description,
     glass: $('#version-glass').value,
     method: $('#version-method').value,
     steps: $('#version-steps').value,
-    preferred: $('#version-preferred').checked,
+    preferred: $('#version-preferred')?.checked ?? false,
     ingredients: [...document.querySelectorAll('.version-ingredient')].map((row) => [
       row.querySelector('[data-name]').value,
       row.querySelector('[data-measure]').value,
@@ -581,9 +674,21 @@ function readVersionDraft() {
 }
 function renderVersionEditor() {
   const v = editingVersion;
+  const isDrink = v.kind === 'drink';
   const preferred = v.preferred ?? (v.isNew || entryFor(opened).preferred === v.id);
+  const basis = isDrink && v.basedOn ? drinks.find((d) => d.id === v.basedOn) : null;
+  const heading = isDrink
+    ? v.isNew
+      ? 'Create a drink'
+      : 'Edit your drink'
+    : v.isNew
+      ? 'Create a recipe version'
+      : 'Edit your recipe version';
+  const intro = isDrink
+    ? `${basis ? `Starting from ${escapeHtml(basis.name)}, which stays unchanged.` : 'Build it from scratch.'} It appears in Drinks and My creations. Save your changes before closing.`
+    : `Based on ${escapeHtml(openedOriginal().name)}. The original stays unchanged. Save your changes before closing.`;
   $('#recipe-content').innerHTML =
-    `<p class="eyebrow">MAKE IT YOUR OWN</p><h2 id="recipe-title">${escapeHtml(v.isNew ? 'Create a recipe version' : 'Edit your recipe version')}</h2><p>Based on ${escapeHtml(openedOriginal().name)}. The original stays unchanged. Save your changes before closing.</p><form id="version-form"><label>Version name<input id="version-name" maxlength="80" required value="${escapeHtml(v.title)}"></label><div class="version-fields"><label>Glassware<input id="version-glass" maxlength="100" value="${escapeHtml(v.glass)}"></label><label>Method<input id="version-method" maxlength="40" value="${escapeHtml(v.method)}"></label></div><h3>Ingredients <small>For one serving</small></h3><p class="editor-help">Use amounts such as “1.5 oz”, “15 ml”, or “2 dashes”. Descriptive amounts are also supported.</p><div id="version-ingredients">${v.ingredients.map((i, n) => `<div class="version-ingredient"><label>Ingredient ${n + 1}<input data-name maxlength="120" required value="${escapeHtml(i[0])}"></label><label>Amount<input data-measure maxlength="120" value="${escapeHtml(i[1])}" placeholder="e.g. 1 oz"></label><button type="button" data-remove-row="${n}" aria-label="Remove ingredient ${n + 1}">×</button></div>`).join('')}</div><button type="button" id="add-version-ingredient" ${v.ingredients.length >= 30 ? 'disabled' : ''}>＋ Add ingredient</button><label class="instructions-label">Preparation instructions<textarea id="version-steps" rows="5" maxlength="10000" required>${escapeHtml(v.steps)}</textarea></label><label class="preferred-check"><input type="checkbox" id="version-preferred" ${preferred ? 'checked' : ''}> Use this as my preferred recipe</label><p class="notebook-status" id="version-status" role="status">${escapeHtml(notebookMessage)}</p><div class="notebook-actions"><button class="primary-button" type="submit">Save version</button><button type="button" id="cancel-version">Cancel changes</button></div></form>`;
+    `<p class="eyebrow">${isDrink ? 'MY CREATIONS' : 'MAKE IT YOUR OWN'}</p><h2 id="recipe-title">${heading}</h2><p>${intro}</p><form id="version-form"><label>${isDrink ? 'Drink name' : 'Version name'}<input id="version-name" maxlength="80" required value="${escapeHtml(v.title)}"></label>${isDrink ? `<label>Short description <small>Optional</small><input id="version-description" maxlength="200" value="${escapeHtml(v.description ?? '')}" placeholder="Bright, bitter, and a little smoky"></label>` : ''}<div class="version-fields"><label>Glassware<input id="version-glass" maxlength="100" value="${escapeHtml(v.glass)}"></label><label>Method<input id="version-method" maxlength="40" value="${escapeHtml(v.method)}"></label></div><h3>Ingredients <small>For one serving</small></h3><p class="editor-help">Use amounts such as “1.5 oz”, “15 ml”, or “2 dashes”. Descriptive amounts are also supported.</p><div id="version-ingredients">${v.ingredients.map((i, n) => `<div class="version-ingredient"><label>Ingredient ${n + 1}<input data-name maxlength="120" required value="${escapeHtml(i[0])}"></label><label>Amount<input data-measure maxlength="120" value="${escapeHtml(i[1])}" placeholder="e.g. 1 oz"></label><button type="button" data-remove-row="${n}" aria-label="Remove ingredient ${n + 1}">×</button></div>`).join('')}</div><button type="button" id="add-version-ingredient" ${v.ingredients.length >= 30 ? 'disabled' : ''}>＋ Add ingredient</button><label class="instructions-label">Preparation instructions<textarea id="version-steps" rows="5" maxlength="10000" required>${escapeHtml(v.steps)}</textarea></label>${isDrink ? '' : `<label class="preferred-check"><input type="checkbox" id="version-preferred" ${preferred ? 'checked' : ''}> Use this as my preferred recipe</label>`}<p class="notebook-status" id="version-status" role="status">${escapeHtml(notebookMessage)}</p><div class="notebook-actions"><button class="primary-button" type="submit">${isDrink ? 'Save drink' : 'Save version'}</button><button type="button" id="cancel-version">Cancel changes</button></div></form>`;
 }
 function initializeNotebook() {
   $('#recipe-content').addEventListener('input', (e) => {
@@ -606,6 +711,22 @@ function initializeNotebook() {
     if (e.target.id !== 'version-form') return;
     e.preventDefault();
     readVersionDraft();
+    if (editingVersion.kind === 'drink') {
+      try {
+        const drink = saveCustomDrink(editingVersion);
+        editingVersion = null;
+        opened = drink.id;
+        openedBase = null;
+        selectedVersion = null;
+        notebookMessage = 'Drink saved.';
+        rebuildDrinks();
+        recipeContent();
+        $('#edit-drink').focus();
+      } catch (error) {
+        $('#version-status').textContent = error.message;
+      }
+      return;
+    }
     try {
       const next = Personal.saveVersion(entryFor(opened), editingVersion, editingVersion.preferred);
       if (!commitNotebook({ ...notebook, [opened]: next })) throw Error(notebookMessage);
@@ -620,6 +741,11 @@ function initializeNotebook() {
     }
   });
   $('#recipe-content').addEventListener('click', (e) => {
+    const link = e.target.closest('[data-open]');
+    if (link && !editingVersion) {
+      openRecipe(link.dataset.open, link.dataset.version);
+      return;
+    }
     const id = e.target.id;
     if (id === 'create-version') startVersionEditor(false);
     if (id === 'edit-version') startVersionEditor(true);
@@ -637,10 +763,32 @@ function initializeNotebook() {
       $('#add-version-ingredient').focus();
     }
     if (id === 'cancel-version') {
+      const returnTo = editingVersion.kind === 'drink' ? editingVersion.returnTo : opened;
       editingVersion = null;
       notebookMessage = 'Changes cancelled.';
+      if (!returnTo || !drinks.some((d) => d.id === returnTo)) {
+        $('#recipe').close();
+        return;
+      }
+      opened = returnTo;
       recipeContent();
-      $('#create-version').focus();
+      ($('#create-version') ?? $('#edit-drink'))?.focus();
+    }
+    if (id === 'new-from-this') startDrinkEditor('from');
+    if (id === 'edit-drink') startDrinkEditor('edit');
+    if (id === 'delete-drink' || id === 'keep-drink') {
+      confirmingDelete = id === 'delete-drink';
+      recipeContent();
+      $(confirmingDelete ? '#keep-drink' : '#delete-drink').focus();
+    }
+    if (id === 'confirm-delete-drink') {
+      const name = currentDrink()?.name;
+      if (deleteCustomDrink(opened)) {
+        confirmingDelete = false;
+        $('#recipe').close();
+        rebuildDrinks();
+        showToast(`Deleted ${name}.`);
+      }
     }
     if (id === 'prefer-version') {
       if (
@@ -683,99 +831,17 @@ function initializeNotebook() {
 }
 function availabilityBadge(d) {
   if (!pantry.size) return '';
-  const a = Bar.availability(d, pantry, ignoreGarnishes);
+  const a = availabilityOf(d);
   return `<div class="bar-badge ${a.ready ? 'ready' : ''}">${a.ready ? '✓ Can make now' : a.missing.length === 1 ? `Missing: ${escapeHtml(a.missing[0])}` : `${a.missing.length} ingredients missing`}</div>`;
 }
 function recipeAvailability(d) {
-  const a = Bar.availability(d, pantry, ignoreGarnishes);
+  const a = availabilityOf(d);
   return `<div class="recipe-availability"><strong>${a.ready ? '✓ Your bar has the required ingredients' : `Missing from your bar: ${escapeHtml(a.missing.join(', '))}`}</strong>${a.skipped.length ? `<p>Optional garnish not required: ${escapeHtml(a.skipped.join(', '))}.</p>` : ''}${a.matched
     .filter((m) => Bar.canonical(m.ingredient) !== m.using)
-    .map((m) => `<p>Using ${escapeHtml(Bar.label(m.using))} for ${escapeHtml(m.ingredient)}.</p>`)
+    .map((m) => `<p>Using ${escapeHtml(labelFor(m.using))} for ${escapeHtml(m.ingredient)}.</p>`)
     .join('')}</div>`;
 }
-function saveBar() {
-  try {
-    localStorage.setItem('drinker-bar', JSON.stringify([...pantry]));
-    $('#bar-storage').textContent = '';
-  } catch {
-    $('#bar-storage').textContent =
-      'Local storage is unavailable; inventory will last for this visit only.';
-  }
-}
-function renderBar() {
-  const query = $('#bar-search').value.toLowerCase().trim();
-  const defaults = [
-    'Gin',
-    'London dry gin',
-    'Whiskey',
-    'Bourbon',
-    'Rye whiskey',
-    'Scotch',
-    'Rum',
-    'White rum',
-    'Dark rum',
-    'Vodka',
-    'Tequila',
-    'Blanco tequila',
-    'Reposado tequila',
-    'Brandy',
-    'Cognac',
-    'Lime juice',
-    'Lemon juice',
-    'Simple syrup',
-    'Soda water',
-  ];
-  const options = [
-    ...new Set(
-      [
-        ...defaults,
-        ...drinks.map(preferredDrink).flatMap((d) => d.ingredients.map((i) => i[0])),
-        ...pantry,
-      ].map(Bar.canonical),
-    ),
-  ]
-    .filter((x) => !Bar.assumed(x))
-    .sort();
-  const visible = options.filter(
-    (x) => !query || x.includes(Bar.canonical(query)) || Bar.label(x).toLowerCase().includes(query),
-  );
-  $('#ingredient-options').innerHTML = visible
-    .map(
-      (x) =>
-        `<label><input type="checkbox" value="${escapeHtml(x)}" ${pantry.has(x) ? 'checked' : ''}>${escapeHtml(Bar.label(x))}</label>`,
-    )
-    .join('');
-  $('#bar-no-results').hidden = visible.length > 0;
-  $('#bar-owned').innerHTML = pantry.size
-    ? [...pantry]
-        .sort()
-        .map(
-          (x) =>
-            `<button class="owned-chip" data-remove="${escapeHtml(x)}" aria-label="Remove ${escapeHtml(Bar.label(x))} from my bar">${escapeHtml(Bar.label(x))} ×</button>`,
-        )
-        .join('')
-    : '<p class="shelf-empty">Your shelf is empty. Select ingredients below to get started.</p>';
-  $('#bar-count').textContent = pantry.size;
-  $('#clear-pantry').disabled = !pantry.size;
-  $('#undo-clear-pantry').hidden = !clearedPantry;
-  if (clearedPantry)
-    $('#undo-clear-pantry').textContent =
-      `Undo clear (${clearedPantry.size} ${clearedPantry.size === 1 ? 'item' : 'items'})`;
-  const ready = drinks
-    .map(preferredDrink)
-    .filter((d) => Bar.availability(d, pantry, ignoreGarnishes).ready).length;
-  $('#bar-summary').textContent =
-    `${pantry.size} stocked · ${ready} ${ready === 1 ? 'recipe' : 'recipes'} ready`;
-}
-function initializeBar() {
-  $('#bar-search').addEventListener('input', renderBar);
-  $('#bar-owned').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-remove]');
-    if (b) {
-      changePantry(() => pantry.delete(b.dataset.remove));
-      $('#bar-search').focus();
-    }
-  });
+function initializeMixing() {
   $('#availability').onchange = (e) => {
     availabilityMode = e.target.value;
     render();
@@ -867,7 +933,7 @@ function renderMix() {
   if (!d) return;
   const steps = Bar.steps(d.steps);
   $('#recipe-content').innerHTML =
-    `<div class="mix-top"><p class="eyebrow">THE MIXING SESSION</p><button id="exit-mixing">← Recipe details</button></div><h2 id="recipe-title">${escapeHtml(d.name)}</h2><h3 id="mix-title" tabindex="-1">Make it, step by step</h3>${d.personalVersion ? `<p class="version-badge">★ Your version: ${escapeHtml(d.personalVersion)}</p>` : ''}${entryFor(d.id).notes ? `<aside class="mix-personal-note"><strong>Your notes</strong><p>${escapeHtml(entryFor(d.id).notes)}</p></aside>` : ''}${scalingControls('mix', true)}<p class="mix-note">${escapeHtml(d.glass)} · ${escapeHtml(d.method)} · ${scalingNote()} Check items as you gather and prepare.</p>${recipeAvailability(d)}<p id="mix-progress" role="status" aria-live="polite"></p><div class="mix-columns"><section><h3>01 / Gather your ingredients</h3><div class="mix-list">${d.ingredients.map((i, n) => `<label><input type="checkbox" data-mix-ingredient="${n}" ${mixChecked.has(n) ? 'checked' : ''}><span><strong>${escapeHtml(scaledAmount(i))}</strong> ${escapeHtml(i[0])}${ignoreGarnishes && Bar.optional(i) ? '<small>Optional garnish</small>' : ''}</span></label>`).join('')}</div></section><section><h3>02 / Bring it together</h3><div class="mix-list">${steps.map((step, n) => `<label><input type="checkbox" data-mix-step="${n}" ${stepChecked.has(n) ? 'checked' : ''}><span>${escapeHtml(step)}</span></label>`).join('')}</div></section></div><p class="recipe-note">${d.personalVersion ? 'Your version, adapted from ' + (d.source ? 'TheCocktailDB.' : 'the built-in starter recipe.') : d.source ? 'Recipe via TheCocktailDB.' : 'Built-in starter recipe.'} Checklists reset when you close this recipe. Changing servings resets both checklists.</p>`;
+    `<div class="mix-top"><p class="eyebrow">THE MIXING SESSION</p><button id="exit-mixing">← Recipe details</button></div><h2 id="recipe-title">${escapeHtml(d.name)}</h2><h3 id="mix-title" tabindex="-1">Make it, step by step</h3>${d.personalVersion ? `<p class="version-badge">★ Your version: ${escapeHtml(d.personalVersion)}</p>` : ''}${entryFor(d.id).notes ? `<aside class="mix-personal-note"><strong>Your notes</strong><p>${escapeHtml(entryFor(d.id).notes)}</p></aside>` : ''}${scalingControls('mix', true)}<p class="mix-note">${escapeHtml(d.glass)} · ${escapeHtml(d.method)} · ${scalingNote()} Check items as you gather and prepare.</p>${recipeAvailability(d)}<p id="mix-progress" role="status" aria-live="polite"></p><div class="mix-columns"><section><h3>01 / Gather your ingredients</h3><div class="mix-list">${d.ingredients.map((i, n) => `<label><input type="checkbox" data-mix-ingredient="${n}" ${mixChecked.has(n) ? 'checked' : ''}><span><strong>${escapeHtml(scaledAmount(i))}</strong> ${escapeHtml(i[0])}${ignoreGarnishes && Bar.optional(i) ? '<small>Optional garnish</small>' : ''}</span></label>`).join('')}</div></section><section><h3>02 / Bring it together</h3><div class="mix-list">${steps.map((step, n) => `<label><input type="checkbox" data-mix-step="${n}" ${stepChecked.has(n) ? 'checked' : ''}><span>${escapeHtml(step)}</span></label>`).join('')}</div></section></div><p class="recipe-note">${d.personalVersion ? 'Your version, adapted from ' + (d.source ? 'TheCocktailDB.' : 'the built-in starter recipe.') : d.source ? 'Recipe via TheCocktailDB.' : d.custom ? 'Your own recipe.' : 'Built-in starter recipe.'} Checklists reset when you close this recipe. Changing servings resets both checklists.</p>`;
   updateMixProgress();
 }
 function updateMixProgress() {
@@ -996,7 +1062,6 @@ $('#remove-key').onclick = async () => {
 const PRE_RESTORE_KEY = 'drinker-pre-restore-v1';
 const RESTORE_NOTICE_KEY = 'drinker-restore-notice';
 let pendingRestore = null;
-const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 function setDataMessage(message, error = false) {
   $('#data-message').textContent = message;
   $('#data-message').classList.toggle('error', error);
@@ -1011,9 +1076,11 @@ function describe(data) {
   const s = Backup.summarize(data);
   return [
     plural(s.saved, 'favorite'),
-    `${plural(s.bar, 'bar item')}`,
+    plural(s.bar, 'item') + ' on the shelf',
     `notes on ${plural(s.notes, 'drink')}`,
     plural(s.versions, 'recipe version'),
+    plural(s.customDrinks, 'drink') + ' of your own',
+    plural(s.customIngredients, 'bar item') + ' of your own',
   ].join(', ');
 }
 function replaceData(data, notice) {
@@ -1091,24 +1158,6 @@ $('#undo-restore').onclick = () => {
   }
 };
 
-initializeNotebook();
-initializeBar();
-rebuildControls();
-render();
-try {
-  // Older browser builds kept a full catalog copy here; the desktop app caches it on disk instead.
-  localStorage.removeItem('drinker-catalog-v1');
-} catch {}
-$('#retry-catalog').onclick = () => loadCatalog({ force: true });
-loadCatalog();
-try {
-  const notice = sessionStorage.getItem(RESTORE_NOTICE_KEY);
-  if (notice) {
-    sessionStorage.removeItem(RESTORE_NOTICE_KEY);
-    setTimeout(() => showToast(notice), 300);
-  }
-} catch {}
-
 // Ambient presentation is optional and remembers the preference.
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 let neonEnabled = readStore('drinker-neon', !motionPreference.matches) !== false;
@@ -1132,21 +1181,12 @@ function showToast(message) {
   toastTimeout = setTimeout(() => $('#toast').classList.remove('visible'), 3200);
 }
 $('#surprise').addEventListener('click', () => {
-  const options = [...document.querySelectorAll('[data-open]')];
+  const options = [...document.querySelectorAll('#cards [data-open]')];
   if (!options.length) {
     showToast('No recipes in this mix. Clear a filter and try again.');
     return;
   }
   openRecipe(options[Math.floor(Math.random() * options.length)].dataset.open);
-});
-$('#nav-bar').addEventListener('click', () => {
-  $('#pantry').hidden = false;
-  $('#pantry-toggle').setAttribute('aria-expanded', 'true');
-  $('#pantry').scrollIntoView({
-    behavior: motionPreference.matches ? 'instant' : 'smooth',
-    block: 'center',
-  });
-  $('#bar-search').focus({ preventScroll: true });
 });
 document.addEventListener('keydown', (e) => {
   if (
@@ -1158,6 +1198,7 @@ document.addEventListener('keydown', (e) => {
     !e.target.closest('input,textarea,select,[contenteditable]')
   ) {
     e.preventDefault();
+    showView('drinks');
     $('#search').focus();
     $('#search').scrollIntoView({
       behavior: motionPreference.matches ? 'instant' : 'smooth',

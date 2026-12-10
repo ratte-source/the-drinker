@@ -13,256 +13,362 @@
     <script defer src="catalog.js"></script>
     <script defer src="bar.js"></script>
     <script defer src="personal.js"></script>
+    <script defer src="custom.js"></script>
     <script defer src="backup.js"></script>
     <script defer src="app.js"></script>
+    <script defer src="bar-view.js"></script>
+    <script defer src="creations-view.js"></script>
+    <script defer src="boot.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#collection">Skip to recipes</a>
-    <header>
-      <a class="brand" href="#" aria-label="The Drinker home"
-        ><span class="brand-icon" aria-hidden="true">D↗</span
-        ><span class="brand-word">THE DRINKER<small>COCKTAILS, REIMAGINED.</small></span></a
-      >
-      <nav aria-label="Main navigation">
-        <a href="#collection">The collection</a><button id="nav-bar">Your bar ↗</button>
-      </nav>
-      <div class="header-actions">
-        <button id="open-settings" aria-haspopup="dialog">Settings</button>
-        <button id="ambient-toggle" aria-pressed="true">
-          <span class="status-dot"></span> Neon on
-        </button>
-      </div>
-    </header>
+    <div class="topbar">
+      <header>
+        <a class="brand" href="#" aria-label="The Drinker home"
+          ><span class="brand-icon" aria-hidden="true">D↗</span
+          ><span class="brand-word">THE DRINKER<small>COCKTAILS, REIMAGINED.</small></span></a
+        >
+        <nav class="tabs" aria-label="Sections">
+          <a class="tab" href="#drinks" data-view="drinks" aria-current="page">Drinks</a
+          ><a class="tab" href="#bar" data-view="bar"
+            >My bar <span class="tab-count" id="tab-bar-count">0</span></a
+          ><a class="tab" href="#creations" data-view="creations"
+            >My creations <span class="tab-count" id="tab-creations-count">0</span></a
+          >
+        </nav>
+        <div class="header-actions">
+          <button id="open-settings" aria-haspopup="dialog">Settings</button>
+          <button id="ambient-toggle" aria-pressed="true">
+            <span class="status-dot"></span> Neon on
+          </button>
+        </div>
+      </header>
+    </div>
     <main>
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="status-dot"></span> AFTER HOURS / ANYTIME</p>
-          <h1 id="hero-title">Good taste.<br /><span>New frequency.</span></h1>
-          <p class="intro">
-            Classic cocktails. Fresh possibilities.<br />Find your next favorite, work with what’s
-            on your shelf,<br class="desktop-break" />
-            and make the next pour your own.
-          </p>
-          <div class="hero-actions">
-            <a class="explore" href="#collection">Find your next pour <span>↗</span></a
-            ><button id="surprise" class="secondary-button">
-              Surprise me <span aria-hidden="true">⤨</span>
-            </button>
-          </div>
-          <div class="hero-footnote">
-            <span>01 — DISCOVER</span><span>02 — MAKE IT YOURS</span><span>03 — MIX</span>
-          </div>
-        </div>
-        <div class="hero-art" id="hero-art">
-          <div class="art-top">
-            <span><i class="status-dot"></i> THE SIGNATURE SIGNAL</span><span>001 / TD</span>
-          </div>
-          <div class="orbital orbit-one"></div>
-          <div class="orbital orbit-two"></div>
-          <div class="hero-grid"></div>
-          <svg class="hero-glass" viewBox="0 0 440 400" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient
-                id="edge"
-                x1="130"
-                y1="140"
-                x2="330"
-                y2="330"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stop-color="#a9fff7" />
-                <stop offset=".5" stop-color="#5ee6f0" stop-opacity=".2" />
-                <stop offset="1" stop-color="#ff80c8" />
-              </linearGradient>
-              <linearGradient
-                id="pour"
-                x1="220"
-                y1="180"
-                x2="220"
-                y2="325"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stop-color="#ff5b9e" stop-opacity=".8" />
-                <stop offset="1" stop-color="#a92781" stop-opacity=".25" />
-              </linearGradient>
-              <radialGradient id="floor">
-                <stop stop-color="#25e9db" stop-opacity=".3" />
-                <stop offset="1" stop-color="#25e9db" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-            <ellipse cx="229" cy="352" rx="147" ry="28" fill="url(#floor)" />
-            <g transform="rotate(-9 220 230)">
-              <path
-                d="M130 132 L151 310 Q153 333 179 335 L269 335 Q295 332 297 310 L319 132"
-                fill="#9cffff"
-                fill-opacity=".035"
-                stroke="url(#edge)"
-                stroke-width="3"
-              />
-              <path
-                d="M141 193 Q226 214 308 193 L294 305 Q292 326 269 328 L180 328 Q158 326 156 305Z"
-                fill="url(#pour)"
-              />
-              <ellipse
-                cx="224"
-                cy="193"
-                rx="83"
-                ry="15"
-                fill="#ff80bf"
-                fill-opacity=".3"
-                stroke="#ff6bbb"
-              />
-              <ellipse cx="224" cy="133" rx="94" ry="17" stroke="url(#edge)" stroke-width="3" />
-              <path d="M141 145 L159 302" stroke="#caffff" stroke-opacity=".6" stroke-width="2" />
-              <rect
-                x="166"
-                y="174"
-                width="63"
-                height="63"
-                rx="11"
-                transform="rotate(15 166 174)"
-                fill="#b7ffff"
-                fill-opacity=".13"
-                stroke="#a9fff7"
-                stroke-opacity=".8"
-              />
-              <rect
-                x="230"
-                y="211"
-                width="59"
-                height="59"
-                rx="11"
-                transform="rotate(-12 230 211)"
-                fill="#b7ffff"
-                fill-opacity=".12"
-                stroke="#a9fff7"
-                stroke-opacity=".6"
-              />
-              <circle cx="300" cy="142" r="49" fill="#172627" stroke="#cdfc79" stroke-width="5" />
-              <circle cx="300" cy="142" r="41" fill="#c4ff76" fill-opacity=".12" stroke="#c4ff76" />
-              <path
-                d="M300 102 V182 M260 142 H340 M271 113 L329 171 M271 171 L329 113"
-                stroke="#c4ff76"
-                stroke-opacity=".6"
-                stroke-width="2"
-              />
-            </g>
-            <path d="M65 240 H111 M339 206 H381" stroke="#3c6971" />
-            <circle cx="65" cy="240" r="3" fill="#5dfbe1" />
-            <circle cx="381" cy="206" r="3" fill="#ff65b9" />
-          </svg>
-          <div class="art-bottom">
-            <div>
-              <span class="eyebrow">A CLASSIC. A NEW GLOW.</span
-              ><strong>Meet your after-hours ritual.</strong>
-            </div>
-            <div class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-          </div>
-        </div>
-      </section>
-      <div class="feature-strip">
-        <span><b>↗</b> Discover your next favorite</span
-        ><span><b>◇</b> Mix from your own shelf</span><span><b>✳</b> Fine-tune every recipe</span
-        ><span class="strip-end">YOUR TASTE. YOUR RULES.</span>
-      </div>
-      <section id="collection">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">THE RECIPE INDEX / EXPLORE</p>
-            <h2>Choose your next pour<span id="count"></span></h2>
-          </div>
-          <div class="view-switch" aria-label="Recipe collection">
-            <button id="all" class="active">Discover</button
-            ><button id="favorites">Saved <span id="saved-count">0</span></button>
-          </div>
-        </div>
-        <div class="control-deck">
-          <div class="toolbar">
-            <label class="search"
-              ><span aria-hidden="true">⌕</span
-              ><input
-                id="search"
-                type="search"
-                placeholder="A drink, a spirit, an ingredient…"
-                aria-label="Search drinks or ingredients"
-              /><kbd aria-hidden="true">/</kbd></label
-            ><label class="unit-label"
-              >Units
-              <select id="units">
-                <option value="oz">oz</option>
-                <option value="ml">ml</option>
-              </select></label
-            ><button id="pantry-toggle" aria-expanded="false" aria-controls="pantry">
-              My bar <span id="bar-count">0</span> ＋
-            </button>
-          </div>
-          <section id="pantry" hidden aria-labelledby="bar-title">
-            <div class="bar-heading">
-              <div>
-                <p class="eyebrow">ON YOUR SHELF. FULL OF POSSIBILITY.</p>
-                <h3 id="bar-title">Your home bar</h3>
-              </div>
-              <span id="bar-summary" role="status"></span>
-            </div>
-            <p>
-              Add what you have and discover what you can make. Your shelf stays saved on this
-              computer. Ice and water are included; bourbon also counts as whiskey, but whiskey
-              doesn’t imply bourbon.
+      <div id="view-drinks" class="view">
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="status-dot"></span> AFTER HOURS / ANYTIME</p>
+            <h1 id="hero-title">Good taste.<br /><span>New frequency.</span></h1>
+            <p class="intro">
+              Classic cocktails. Fresh possibilities.<br />Find your next favorite, work with what’s
+              on your shelf,<br class="desktop-break" />
+              and make the next pour your own.
             </p>
-            <div id="bar-owned" aria-label="Ingredients in your bar"></div>
+            <div class="hero-actions">
+              <a class="explore" href="#collection">Find your next pour <span>↗</span></a
+              ><button id="surprise" class="secondary-button">
+                Surprise me <span aria-hidden="true">⤨</span>
+              </button>
+            </div>
+            <div class="hero-footnote">
+              <span>01 — DISCOVER</span><span>02 — MAKE IT YOURS</span><span>03 — MIX</span>
+            </div>
+          </div>
+          <div class="hero-art" id="hero-art">
+            <div class="art-top">
+              <span><i class="status-dot"></i> THE SIGNATURE SIGNAL</span><span>001 / TD</span>
+            </div>
+            <div class="orbital orbit-one"></div>
+            <div class="orbital orbit-two"></div>
+            <div class="hero-grid"></div>
+            <svg class="hero-glass" viewBox="0 0 440 400" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient
+                  id="edge"
+                  x1="130"
+                  y1="140"
+                  x2="330"
+                  y2="330"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop stop-color="#a9fff7" />
+                  <stop offset=".5" stop-color="#5ee6f0" stop-opacity=".2" />
+                  <stop offset="1" stop-color="#ff80c8" />
+                </linearGradient>
+                <linearGradient
+                  id="pour"
+                  x1="220"
+                  y1="180"
+                  x2="220"
+                  y2="325"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop stop-color="#ff5b9e" stop-opacity=".8" />
+                  <stop offset="1" stop-color="#a92781" stop-opacity=".25" />
+                </linearGradient>
+                <radialGradient id="floor">
+                  <stop stop-color="#25e9db" stop-opacity=".3" />
+                  <stop offset="1" stop-color="#25e9db" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="229" cy="352" rx="147" ry="28" fill="url(#floor)" />
+              <g transform="rotate(-9 220 230)">
+                <path
+                  d="M130 132 L151 310 Q153 333 179 335 L269 335 Q295 332 297 310 L319 132"
+                  fill="#9cffff"
+                  fill-opacity=".035"
+                  stroke="url(#edge)"
+                  stroke-width="3"
+                />
+                <path
+                  d="M141 193 Q226 214 308 193 L294 305 Q292 326 269 328 L180 328 Q158 326 156 305Z"
+                  fill="url(#pour)"
+                />
+                <ellipse
+                  cx="224"
+                  cy="193"
+                  rx="83"
+                  ry="15"
+                  fill="#ff80bf"
+                  fill-opacity=".3"
+                  stroke="#ff6bbb"
+                />
+                <ellipse cx="224" cy="133" rx="94" ry="17" stroke="url(#edge)" stroke-width="3" />
+                <path d="M141 145 L159 302" stroke="#caffff" stroke-opacity=".6" stroke-width="2" />
+                <rect
+                  x="166"
+                  y="174"
+                  width="63"
+                  height="63"
+                  rx="11"
+                  transform="rotate(15 166 174)"
+                  fill="#b7ffff"
+                  fill-opacity=".13"
+                  stroke="#a9fff7"
+                  stroke-opacity=".8"
+                />
+                <rect
+                  x="230"
+                  y="211"
+                  width="59"
+                  height="59"
+                  rx="11"
+                  transform="rotate(-12 230 211)"
+                  fill="#b7ffff"
+                  fill-opacity=".12"
+                  stroke="#a9fff7"
+                  stroke-opacity=".6"
+                />
+                <circle cx="300" cy="142" r="49" fill="#172627" stroke="#cdfc79" stroke-width="5" />
+                <circle
+                  cx="300"
+                  cy="142"
+                  r="41"
+                  fill="#c4ff76"
+                  fill-opacity=".12"
+                  stroke="#c4ff76"
+                />
+                <path
+                  d="M300 102 V182 M260 142 H340 M271 113 L329 171 M271 171 L329 113"
+                  stroke="#c4ff76"
+                  stroke-opacity=".6"
+                  stroke-width="2"
+                />
+              </g>
+              <path d="M65 240 H111 M339 206 H381" stroke="#3c6971" />
+              <circle cx="65" cy="240" r="3" fill="#5dfbe1" />
+              <circle cx="381" cy="206" r="3" fill="#ff65b9" />
+            </svg>
+            <div class="art-bottom">
+              <div>
+                <span class="eyebrow">A CLASSIC. A NEW GLOW.</span
+                ><strong>Meet your after-hours ritual.</strong>
+              </div>
+              <div class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </section>
+        <div class="feature-strip">
+          <span><b>↗</b> Discover your next favorite</span
+          ><span><b>◇</b> Mix from your own shelf</span><span><b>✳</b> Fine-tune every recipe</span
+          ><span class="strip-end">YOUR TASTE. YOUR RULES.</span>
+        </div>
+        <section id="collection">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">THE RECIPE INDEX / EXPLORE</p>
+              <h2>Choose your next pour<span id="count"></span></h2>
+            </div>
+            <div class="view-switch" aria-label="Recipe collection">
+              <button id="all" class="active">Discover</button
+              ><button id="favorites">Saved <span id="saved-count">0</span></button
+              ><button id="mine">Mine <span id="mine-count">0</span></button>
+            </div>
+          </div>
+          <div class="control-deck">
+            <div class="toolbar">
+              <label class="search"
+                ><span aria-hidden="true">⌕</span
+                ><input
+                  id="search"
+                  type="search"
+                  placeholder="A drink, a spirit, an ingredient…"
+                  aria-label="Search drinks or ingredients"
+                /><kbd aria-hidden="true">/</kbd></label
+              ><label class="unit-label"
+                >Units
+                <select id="units">
+                  <option value="oz">oz</option>
+                  <option value="ml">ml</option>
+                </select></label
+              ><a class="bar-link" href="#bar">My bar <span id="bar-count">0</span> ↗</a>
+            </div>
+            <div class="availability-controls">
+              <label
+                >On the menu
+                <select id="availability">
+                  <option value="all">Every possibility</option>
+                  <option value="ready">Ready to mix</option>
+                  <option value="one">One ingredient away</option>
+                </select></label
+              ><label
+                ><input type="checkbox" id="ignore-garnishes" checked /> Skip optional
+                garnishes</label
+              ><span>Fresh juice still counts.</span>
+            </div>
+            <div class="filters" id="filters" aria-label="Filter by base spirit"></div>
+          </div>
+          <div class="catalog-status">
+            <span class="status-dot" aria-hidden="true"></span
+            ><span id="catalog-status" role="status" aria-live="polite"
+              >Bringing the recipe collection online…</span
+            ><button id="retry-catalog" hidden>Reconnect</button
+            ><button id="connect-catalog" hidden>Add API key</button>
+          </div>
+          <div class="results-line">
+            <span id="result-label">A world of flavor. Find your frequency.</span
+            ><button id="reset">Clear filters ↺</button>
+          </div>
+          <div id="cards" class="cards"></div>
+          <div id="empty" hidden>
+            <span class="empty-symbol" aria-hidden="true">⌕</span>
+            <h3>A little outside the mix.</h3>
+            <p>Try a different ingredient or clear your filters to explore again.</p>
+          </div>
+        </section>
+        <aside class="note">
+          <span>THE BALANCE<br /><b>BEHIND THE BUZZ.</b></span>
+          <h3>A little technique.<br /><em>A better kind of cocktail.</em></h3>
+          <p>
+            Spirit, sweetness, citrus, dilution. Get to know the balance, then find your own twist.
+            Great taste is something you make.
+          </p>
+        </aside>
+      </div>
+
+      <section id="view-bar" class="view" hidden aria-labelledby="bar-title">
+        <div class="view-head">
+          <div>
+            <p class="eyebrow">ON YOUR SHELF / MY BAR</p>
+            <h2 id="bar-title">Your home bar</h2>
+            <p class="view-intro">
+              Add what you have and see what you can make. Ice and water are always included.
+              Specific bottles count toward their family (bourbon counts as whiskey), not the other
+              way round.
+            </p>
+          </div>
+        </div>
+        <div class="bar-stats">
+          <div class="stat"><strong id="stat-stocked">0</strong><span>on your shelf</span></div>
+          <button class="stat" data-show="ready">
+            <strong id="stat-ready">0</strong><span>ready to mix ↗</span></button
+          ><button class="stat" data-show="one">
+            <strong id="stat-one">0</strong><span>one ingredient away ↗</span>
+          </button>
+        </div>
+        <div class="bar-layout">
+          <section class="panel" aria-labelledby="shelf-title">
+            <div class="panel-head">
+              <h3 id="shelf-title">On your shelf</h3>
+              <div>
+                <button id="clear-pantry" class="danger-link">Clear shelf</button
+                ><button id="undo-clear-pantry" hidden>Undo clear</button>
+              </div>
+            </div>
+            <p class="panel-help">Select an item to remove it.</p>
+            <div id="bar-owned"></div>
+            <span id="bar-storage" role="status"></span>
+          </section>
+          <section class="panel" aria-labelledby="add-title">
+            <h3 id="add-title">Add to your bar</h3>
             <label class="bar-search"
               >Find an ingredient<input
                 type="search"
                 id="bar-search"
                 placeholder="Bourbon, fresh lime, a little syrup…"
             /></label>
-            <div id="ingredient-options"></div>
-            <p id="bar-no-results" hidden>No ingredients match. Try a different name.</p>
-            <button id="clear-pantry">Clear my shelf</button
-            ><button id="undo-clear-pantry" hidden>Undo clear</button
-            ><span id="bar-storage" role="status"></span>
+            <p class="options-heading" id="ingredient-heading"></p>
+            <div id="ingredient-options" class="ingredient-options"></div>
+            <p id="bar-no-results" class="bar-no-results" hidden></p>
+            <details class="custom-item" id="custom-item-details">
+              <summary>Add your own item</summary>
+              <form id="custom-item-form">
+                <label
+                  >Name<input
+                    id="custom-item-name"
+                    maxlength="60"
+                    required
+                    placeholder="e.g. Rittenhouse rye"
+                /></label>
+                <div class="version-fields">
+                  <label>Shelf<select id="custom-item-category"></select></label>
+                  <label
+                    >Counts as <small>Optional</small
+                    ><input
+                      id="custom-item-counts"
+                      list="known-ingredients"
+                      maxlength="120"
+                      placeholder="e.g. Rye whiskey"
+                  /></label>
+                </div>
+                <datalist id="known-ingredients"></datalist>
+                <p class="editor-help">
+                  “Counts as” lets your item satisfy recipes that call for that ingredient, so
+                  Rittenhouse can count as rye whiskey (and so as whiskey).
+                </p>
+                <div class="notebook-actions">
+                  <button id="custom-item-submit" class="primary-button" type="submit">
+                    Add to my bar</button
+                  ><button id="cancel-item-edit" type="button" hidden>Cancel</button>
+                </div>
+                <p id="custom-item-message" class="notebook-status" role="status"></p>
+              </form>
+            </details>
           </section>
-          <div class="availability-controls">
-            <label
-              >On the menu
-              <select id="availability">
-                <option value="all">Every possibility</option>
-                <option value="ready">Ready to mix</option>
-                <option value="one">One ingredient away</option>
-              </select></label
-            ><label
-              ><input type="checkbox" id="ignore-garnishes" checked /> Skip optional
-              garnishes</label
-            ><span>Fresh juice still counts.</span>
-          </div>
-          <div class="filters" id="filters" aria-label="Filter by base spirit"></div>
-        </div>
-        <div class="catalog-status">
-          <span class="status-dot" aria-hidden="true"></span
-          ><span id="catalog-status" role="status" aria-live="polite"
-            >Bringing the recipe collection online…</span
-          ><button id="retry-catalog" hidden>Reconnect</button
-          ><button id="connect-catalog" hidden>Add API key</button>
-        </div>
-        <div class="results-line">
-          <span id="result-label">A world of flavor. Find your frequency.</span
-          ><button id="reset">Clear filters ↺</button>
-        </div>
-        <div id="cards" class="cards"></div>
-        <div id="empty" hidden>
-          <span class="empty-symbol" aria-hidden="true">⌕</span>
-          <h3>A little outside the mix.</h3>
-          <p>Try a different ingredient or clear your filters to explore again.</p>
         </div>
       </section>
-      <aside class="note">
-        <span>THE BALANCE<br /><b>BEHIND THE BUZZ.</b></span>
-        <h3>A little technique.<br /><em>A better kind of cocktail.</em></h3>
-        <p>
-          Spirit, sweetness, citrus, dilution. Get to know the balance, then find your own twist.
-          Great taste is something you make.
-        </p>
-      </aside>
+
+      <section id="view-creations" class="view" hidden aria-labelledby="creations-title">
+        <div class="view-head">
+          <div>
+            <p class="eyebrow">MADE BY YOU / MY CREATIONS</p>
+            <h2 id="creations-title">My creations</h2>
+            <p class="view-intro">
+              Drinks you've built, your versions of the classics, and bar items you've added.
+            </p>
+          </div>
+          <button id="new-drink" class="primary-button">＋ New drink</button>
+        </div>
+        <section class="creation-section" aria-labelledby="my-drinks-title">
+          <h3 id="my-drinks-title">
+            My drinks <span class="tab-count" id="my-drinks-count">0</span>
+          </h3>
+          <div id="my-drinks" class="cards"></div>
+        </section>
+        <section class="creation-section" aria-labelledby="my-versions-title">
+          <h3 id="my-versions-title">
+            My versions <span class="tab-count" id="my-versions-count">0</span>
+          </h3>
+          <div id="my-versions" class="creation-list"></div>
+        </section>
+        <section class="creation-section" aria-labelledby="my-items-title">
+          <h3 id="my-items-title">
+            My bar items <span class="tab-count" id="my-items-count">0</span>
+          </h3>
+          <div id="my-items" class="creation-list"></div>
+        </section>
+      </section>
     </main>
     <footer>
       <span>THE DRINKER <b>/ AFTER HOURS</b></span>
@@ -309,9 +415,9 @@
       <section class="data-settings" aria-labelledby="data-title">
         <h3 id="data-title">Your data</h3>
         <p>
-          Favorites, your bar, notes and recipe versions are stored only on this computer. Save a
-          backup file to keep them safe or move them to another computer. Backups never include your
-          API key.
+          Favorites, your bar, notes, versions and creations are stored only on this computer. Save
+          a backup file to keep them safe or move them to another computer. Backups never include
+          your API key.
         </p>
         <div class="data-actions">
           <button id="export-data">Save a backup…</button
@@ -319,7 +425,7 @@
         </div>
         <div id="restore-preview" class="restore-preview" hidden>
           <p id="restore-summary"></p>
-          <p>Restoring replaces your current favorites, bar, notes and versions.</p>
+          <p>Restoring replaces your current favorites, bar, notes, versions and creations.</p>
           <div class="data-actions">
             <button id="confirm-restore" class="primary-button">Replace with this backup</button
             ><button id="cancel-restore">Cancel</button>

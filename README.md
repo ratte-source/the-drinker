@@ -67,12 +67,37 @@ collection, not a full database export.
 
 ## Features
 
-**My bar.** Pick the bottles, mixers and ingredients you have. Filter by **Ready to mix** or
-**One ingredient away**. A conservative alias list treats names like light/white rum and
-sugar/simple syrup as the same. Specific bottles satisfy general ones (bourbon counts as
-whiskey) but not the reverse. Ice and water are always assumed. **Skip optional garnishes**
+The app has three sections, switched from the tab bar at the top: **Drinks**, **My bar** and
+**My creations**.
+
+**Drinks.** The scrolling recipe collection. Search by name, spirit or ingredient, filter by
+spirit, and switch between **Discover**, **Saved** and **Mine** (your own drinks). With items on
+your shelf, filter by **Ready to mix** or **One ingredient away**. **Skip optional garnishes**
 ignores ingredients explicitly marked as garnish/optional, plus citrus peels, twists, slices
-and wedges. **Clear my shelf** can be undone until you next change the shelf.
+and wedges.
+
+**My bar.** Your shelf, grouped into spirits, liqueurs & wine, bitters, mixers & juices, fresh &
+garnish, and other. Counts at the top show what you can make now and what's one ingredient
+away; select one to see those drinks. Search to add ingredients, or browse the most-used ones.
+A conservative alias list treats names like light/white rum and sugar/simple syrup as the
+same. Specific bottles satisfy general ones (bourbon counts as whiskey) but not the reverse.
+Ice and water are always assumed. **Clear shelf** can be undone until you next change the
+shelf.
+
+**Your own bar items.** If an ingredient isn't listed, choose **Add your own item** (or the
+link that appears when a search finds nothing). Give it an optional **Counts as**, so
+"Rittenhouse" counting as rye whiskey satisfies recipes that call for rye whiskey or whiskey.
+An item with a counts-as rule goes on that ingredient's shelf unless you pick one.
+
+**My creations.** Everything you've made, in one place:
+
+- **My drinks**: cocktails you create from scratch (**New drink**), or from any recipe with
+  **Start a new drink from this**. They appear in Drinks like any other recipe, with notes,
+  favorites, bar matching, scaling and mixing mode. A drink started from a recipe links back to
+  it, and the original's card and recipe link to every drink you based on it.
+- **My versions**: your adjusted versions of catalog recipes (see below), each linking to its
+  original.
+- **My bar items**: the items you added, with edit and remove.
 
 **Scaling and units.** Choose ½ to 12 servings and oz or ml in the recipe or mixing view.
 Simple measures (oz, fl oz, ml, cl, tsp, tbsp, cups, including fractions) convert and scale.
@@ -92,11 +117,11 @@ Animations stay off when the OS asks for reduced motion. Press **/** to jump to 
 
 ## Where your data lives
 
-| Data                                              | Location                                       |
-| ------------------------------------------------- | ---------------------------------------------- |
-| API key                                           | `api-key.json` in the app's user-data folder   |
-| Imported recipe cache                             | `cocktails.json` in the app's user-data folder |
-| Favorites, bar, notes, versions, unit preferences | The app window's local storage                 |
+| Data                                                                    | Location                                       |
+| ----------------------------------------------------------------------- | ---------------------------------------------- |
+| API key                                                                 | `api-key.json` in the app's user-data folder   |
+| Imported recipe cache                                                   | `cocktails.json` in the app's user-data folder |
+| Favorites, bar, notes, versions, your drinks and bar items, preferences | The app window's local storage                 |
 
 The user-data folder is `%APPDATA%\The Drinker` on Windows,
 `~/Library/Application Support/The Drinker` on macOS, and `~/.config/The Drinker` on Linux.
@@ -106,8 +131,8 @@ Nothing you write is sent anywhere. There's no account or sync.
 
 In **Settings → Your data**:
 
-- **Save a backup…** writes your favorites, bar, notes, recipe versions and preferences to a
-  JSON file you choose. Backups never include your API key or the recipe cache.
+- **Save a backup…** writes your favorites, bar, notes, recipe versions, your own drinks and bar
+  items, and preferences to a JSON file you choose. Backups never include your API key or the recipe cache.
 - **Restore from a backup…** shows what the file contains, then replaces your current data
   once you confirm. **Undo last restore** brings back what you had before.
 
@@ -127,10 +152,15 @@ electron/
   catalog-service.cjs  TheCocktailDB import, caching and retry throttling
   key-store.cjs        Encrypted API key storage
 src/
-  index.html, style.css, app.js   The interface
+  index.html, style.css           Page structure and styles
+  app.js               Drinks view, recipe dialog, editors, mixing mode, settings
+  bar-view.js          My bar view
+  creations-view.js    My creations view
+  boot.js              Section navigation and startup (loaded last)
   catalog.js           Recipe normalization, spirit classification, measure scaling
   bar.js               Ingredient aliases and availability matching
   personal.js          Notes and personal-version model
+  custom.js            Your own drinks and bar items
   backup.js            Backup file format, validation and restore
 test/                  node:test unit tests
 ```

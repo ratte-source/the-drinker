@@ -38,6 +38,22 @@ const filled = () =>
       negroni: { notes: 'Less sweet.', preferred: 'version-1', versions: [version] },
     }),
     'drinker-catalog-v1': JSON.stringify({ drinks: [] }),
+    'drinker-custom-drinks-v1': JSON.stringify([
+      {
+        id: 'custom-abc',
+        name: 'House Sour',
+        description: '',
+        ingredients: [['Rittenhouse', '2 oz', 'source']],
+        steps: 'Shake.',
+        glass: 'Coupe',
+        method: 'Shake',
+        basedOn: 'whiskey-sour',
+        createdAt: '2026-12-10T00:00:00.000Z',
+      },
+    ]),
+    'drinker-custom-ingredients-v1': JSON.stringify([
+      { key: 'rittenhouse', name: 'Rittenhouse', category: 'Spirits', countsAs: 'rye whiskey' },
+    ]),
   });
 
 test('a backup round-trips every kind of user data', () => {
@@ -51,7 +67,14 @@ test('a backup round-trips every kind of user data', () => {
   Backup.apply(target, parsed.data);
   for (const key of Object.values(Backup.keys))
     assert.deepEqual(JSON.parse(target.getItem(key)), JSON.parse(source.getItem(key)), key);
-  assert.deepEqual(Backup.summarize(parsed.data), { saved: 2, bar: 2, notes: 1, versions: 1 });
+  assert.deepEqual(Backup.summarize(parsed.data), {
+    saved: 2,
+    bar: 2,
+    notes: 1,
+    versions: 1,
+    customDrinks: 1,
+    customIngredients: 1,
+  });
 });
 
 test('backups contain only user data, never the API key or recipe cache', () => {
@@ -60,6 +83,8 @@ test('backups contain only user data, never the API key or recipe cache', () => 
   assert.ok(!/api.?key/i.test(text));
   assert.deepEqual(Object.keys(JSON.parse(text).data).sort(), [
     'bar',
+    'customDrinks',
+    'customIngredients',
     'ignoreGarnishes',
     'neon',
     'notebook',
@@ -110,7 +135,7 @@ test('unrelated files and newer backup versions are rejected with clear messages
   assert.throws(() => Backup.parse('[]'), /not a The Drinker backup/);
   assert.throws(() => Backup.parse('{"name":"package"}'), /not a The Drinker backup/);
   assert.throws(
-    () => Backup.parse(JSON.stringify({ format: 'the-drinker-backup', version: 2, data: {} })),
+    () => Backup.parse(JSON.stringify({ format: 'the-drinker-backup', version: 3, data: {} })),
     /newer version/,
   );
 });
@@ -130,4 +155,17 @@ test('an empty backup is recognized so it is not restored by mistake', () => {
     true,
   );
   assert.equal(Backup.isEmpty(Backup.collect(filled()).data), false);
+});
+
+test('version 1 backups, made before custom drinks existed, still restore', () => {
+  const v1 = {
+    format: 'the-drinker-backup',
+    version: 1,
+    exportedAt: '2026-12-09T00:00:00Z',
+    data: { saved: ['negroni'], bar: ['gin'], notebook: {} },
+  };
+  const { data } = Backup.parse(JSON.stringify(v1));
+  assert.deepEqual(data.saved, ['negroni']);
+  assert.deepEqual(data.customDrinks, []);
+  assert.deepEqual(data.customIngredients, []);
 });

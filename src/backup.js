@@ -3,9 +3,11 @@
   const isNode = typeof module !== 'undefined';
   const Personal = isNode ? require('./personal.js') : root.Personal;
   const Bar = isNode ? require('./bar.js') : root.Bar;
+  const Custom = isNode ? require('./custom.js') : root.Custom;
 
   const FORMAT = 'the-drinker-backup';
-  const VERSION = 1;
+  // Version 2 added custom drinks and custom bar items. Version 1 files still restore.
+  const VERSION = 2;
   const MAX_SAVED = 5000;
   const MAX_BAR = 2000;
   const keys = {
@@ -15,6 +17,8 @@
     ignoreGarnishes: 'drinker-ignore-garnishes',
     neon: 'drinker-neon',
     notebook: 'drinker-notebook-v1',
+    customDrinks: 'drinker-custom-drinks-v1',
+    customIngredients: 'drinker-custom-ingredients-v1',
   };
 
   function readJson(storage, key) {
@@ -41,6 +45,8 @@
       ignoreGarnishes: value.ignoreGarnishes !== false,
       neon: typeof value.neon === 'boolean' ? value.neon : null,
       notebook: { ...Personal.sanitize(value.notebook) },
+      customDrinks: Custom.sanitizeDrinks(value.customDrinks),
+      customIngredients: Custom.sanitizeIngredients(value.customIngredients),
     };
   }
 
@@ -57,6 +63,8 @@
         ignoreGarnishes: readJson(storage, keys.ignoreGarnishes),
         neon: readJson(storage, keys.neon),
         notebook: readJson(storage, keys.notebook),
+        customDrinks: readJson(storage, keys.customDrinks),
+        customIngredients: readJson(storage, keys.customIngredients),
       }),
     };
   }
@@ -121,6 +129,8 @@
       if (clean.neon === null) storage.removeItem(keys.neon);
       else storage.setItem(keys.neon, JSON.stringify(clean.neon));
       storage.setItem(keys.notebook, JSON.stringify(clean.notebook));
+      storage.setItem(keys.customDrinks, JSON.stringify(clean.customDrinks));
+      storage.setItem(keys.customIngredients, JSON.stringify(clean.customIngredients));
     } catch (error) {
       for (const [key, raw] of Object.entries(previous)) {
         try {
@@ -142,12 +152,14 @@
       bar: data.bar.length,
       notes: drinks.filter((e) => e.notes.trim()).length,
       versions: drinks.reduce((sum, e) => sum + e.versions.length, 0),
+      customDrinks: data.customDrinks.length,
+      customIngredients: data.customIngredients.length,
     };
   }
 
   function isEmpty(data) {
     const s = summarize(data);
-    return !s.saved && !s.bar && !s.notes && !s.versions;
+    return Object.values(s).every((count) => count === 0);
   }
 
   const api = { FORMAT, VERSION, keys, normalize, collect, parse, apply, summarize, isEmpty };

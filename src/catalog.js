@@ -19,6 +19,12 @@
       .map(([category]) => category);
     return bases.length ? bases : ['Other'];
   }
+  const shapeFor = (glass) =>
+    /cocktail|martini|coupe/i.test(glass)
+      ? 'coupe'
+      : /highball|collins|wine/i.test(glass)
+        ? 'tall'
+        : 'rocks';
   function normalize(r) {
     if (!r || !/^\d+$/.test(clean(r.idDrink)) || !clean(r.strDrink) || !clean(r.strInstructions))
       return null;
@@ -62,11 +68,7 @@
       image,
       sourceId: r.idDrink,
       source: 'TheCocktailDB',
-      shape: /cocktail|martini|coupe/i.test(glass)
-        ? 'coupe'
-        : /highball|collins|wine/i.test(glass)
-          ? 'tall'
-          : 'rocks',
+      shape: shapeFor(glass),
       bg: '#d6dfd2',
       color: '#c6ad78',
       garnish: '#ba8745',
@@ -128,7 +130,7 @@
     const ml = value * servings * factor;
     return `${Math.round((units === 'ml' ? ml : ml / 30) * 100) / 100} ${units}`;
   }
-  const api = { normalize, measure, classifyIngredients };
+  const api = { normalize, measure, classifyIngredients, shapeFor };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Catalog = api;
 })(globalThis);
