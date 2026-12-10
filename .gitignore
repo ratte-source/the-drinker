@@ -1,0 +1,31 @@
+# Dependencies and build output
+node_modules/
+dist/
+out/
+coverage/
+
+# Local caches (the old browser prototype wrote recipe data here)
+.cache/
+
+# Secrets, credentials and code-signing certificates
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.local.json
+
+# Editor and tool settings
+.vscode/
+.idea/
+.claude/
+*.swp
+
+# Temp and OS files
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

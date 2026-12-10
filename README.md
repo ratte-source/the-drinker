@@ -1,0 +1,127 @@
+# The Drinker
+
+A desktop cocktail handbook. Browse classic recipes, filter by what's on your shelf, scale a
+recipe for a crowd, mix step by step, and keep your own versions and notes.
+
+Built with plain HTML, CSS and JavaScript inside [Electron](https://www.electronjs.org/). No
+front-end framework and no build step.
+
+See [PRODUCT_OUTLINE.md](PRODUCT_OUTLINE.md) for product direction and history.
+
+## Getting started
+
+Requires Node.js 20 or newer.
+
+```powershell
+npm install
+npm start
+```
+
+| Command          | What it does                                        |
+| ---------------- | --------------------------------------------------- |
+| `npm start`      | Run the app in development                          |
+| `npm test`       | Run the unit tests                                  |
+| `npm run check`  | Check formatting (Prettier) and JavaScript syntax   |
+| `npm run format` | Format everything with Prettier                     |
+| `npm run pack`   | Build an unpacked app in `dist/` (quick smoke test) |
+| `npm run dist`   | Build an installer for the current OS in `dist/`    |
+
+## Your TheCocktailDB API key
+
+Recipes and photos come from [TheCocktailDB](https://www.thecocktaildb.com/). The Drinker does
+not ship with a key: each user enters their own.
+
+1. Get a key from [TheCocktailDB's API page](https://www.thecocktaildb.com/api.php).
+2. In the app, choose **API key** in the header (or **Add API key** under the search bar).
+3. Paste the key and choose **Save and import**.
+
+The app checks the key with one request, saves it, and imports the collection straight away.
+No restart is needed.
+
+- **Without a key** you get the twelve built-in starter recipes with their drawn illustrations.
+  No requests go to TheCocktailDB, and recipe photos are blocked.
+- **The key is stored** in the app's user-data folder, encrypted with your OS's credential
+  protection (Electron `safeStorage`: DPAPI on Windows, Keychain on macOS, libsecret on Linux).
+  If the OS has no encryption available, the settings dialog says the key is stored as plain
+  text.
+- **The page never sees the key.** It goes to the main process, which is the only part that
+  talks to TheCocktailDB.
+- **Removing the key** hides imported recipes and photos again. Your favorites, notes and
+  versions for those drinks are kept and come back when you add a key.
+
+Review TheCocktailDB's terms for your use before distributing builds.
+
+## How recipes are imported
+
+The main process searches TheCocktailDB for a fixed list of classics and spirit names (see
+`queries` in `electron/catalog-service.cjs`), removes duplicates by provider ID, and caches
+the result in the user-data folder (`cocktails.json`) for 24 hours. This is a discovery
+collection, not a full database export.
+
+- If the provider is unreachable, the last saved collection is shown and marked as such.
+- If some searches fail, the app keeps the results it has and waits an hour before trying
+  again automatically. **Reconnect** retries immediately.
+- Imported recipes replace same-named starter recipes and keep their favorite IDs.
+- Spirit categories show which spirits are present, not a curated "primary base". Flavored
+  liqueurs such as sloe gin or apricot brandy don't count as the base spirit.
+
+## Features
+
+**My bar.** Pick the bottles, mixers and ingredients you have. Filter by **Ready to mix** or
+**One ingredient away**. A conservative alias list treats names like light/white rum and
+sugar/simple syrup as the same. Specific bottles satisfy general ones (bourbon counts as
+whiskey) but not the reverse. Ice and water are always assumed. **Skip optional garnishes**
+ignores ingredients explicitly marked as garnish/optional, plus citrus peels, twists, slices
+and wedges. **Clear my shelf** can be undone until you next change the shelf.
+
+**Scaling and units.** Choose ½ to 12 servings and oz or ml in the recipe or mixing view.
+Simple measures (oz, fl oz, ml, cl, tsp, tbsp, cups, including fractions) convert and scale.
+Counts like dashes and leaves scale without changing units. Ranges and descriptive measures
+stay per serving. Conversions use 30 ml/oz, 5 ml/tsp, 15 ml/tbsp and 240 ml/cup.
+
+**Mixing mode.** **Let's make it** opens large ingredient and step checklists with progress.
+Steps are the source instructions split into sentences, not rewritten.
+
+**Personal notes and versions.** Every drink has auto-saved notes. **Make it my own** copies
+the recipe into an editor for ingredients, amounts, glassware, method and instructions. A
+version marked preferred drives the cards, search, spirit filters, bar matching and mixing
+mode. The original recipe is always one click away and never changes.
+
+**Look and feel.** A dark neon theme with an optional ambient animation (**Neon on/off**).
+Animations stay off when the OS asks for reduced motion. Press **/** to jump to search.
+
+## Where your data lives
+
+| Data                                              | Location                                       |
+| ------------------------------------------------- | ---------------------------------------------- |
+| API key                                           | `api-key.json` in the app's user-data folder   |
+| Imported recipe cache                             | `cocktails.json` in the app's user-data folder |
+| Favorites, bar, notes, versions, unit preferences | The app window's local storage                 |
+
+The user-data folder is `%APPDATA%\The Drinker` on Windows,
+`~/Library/Application Support/The Drinker` on macOS, and `~/.config/The Drinker` on Linux.
+Nothing you write is sent anywhere. There's no account, sync or export yet.
+
+## Project layout
+
+```text
+electron/
+  main.cjs             Window, app:// file serving, IPC, network guard
+  preload.cjs          The window.drinker bridge exposed to the page
+  catalog-service.cjs  TheCocktailDB import, caching and retry throttling
+  key-store.cjs        Encrypted API key storage
+src/
+  index.html, style.css, app.js   The interface
+  catalog.js           Recipe normalization, spirit classification, measure scaling
+  bar.js               Ingredient aliases and availability matching
+  personal.js          Notes and personal-version model
+test/                  node:test unit tests
+```
+
+## Security notes
+
+- The page runs sandboxed with context isolation and no Node access. It talks to the app only
+  through the four functions in `preload.cjs`.
+- A Content-Security-Policy allows scripts only from the app and images only from the app and
+  TheCocktailDB.
+- External links open in your default browser; the window can't navigate away from the app.
