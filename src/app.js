@@ -943,6 +943,7 @@ async function refreshKeyStatus() {
 async function openSettings() {
   $('#key-message').textContent = '';
   $('#api-key').value = '';
+  resetDataSettings();
   $('#settings').showModal();
   await refreshKeyStatus();
   $('#api-key').focus();
@@ -990,6 +991,106 @@ $('#remove-key').onclick = async () => {
   await loadCatalog();
 };
 
+// Backup and restore. A restore replaces the stored data, keeps the previous data for one undo,
+// and reloads the window so every view starts from the restored data.
+const PRE_RESTORE_KEY = 'drinker-pre-restore-v1';
+const RESTORE_NOTICE_KEY = 'drinker-restore-notice';
+let pendingRestore = null;
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+function setDataMessage(message, error = false) {
+  $('#data-message').textContent = message;
+  $('#data-message').classList.toggle('error', error);
+}
+function resetDataSettings() {
+  pendingRestore = null;
+  $('#restore-preview').hidden = true;
+  setDataMessage('');
+  $('#undo-restore').hidden = !readStore(PRE_RESTORE_KEY, null);
+}
+function describe(data) {
+  const s = Backup.summarize(data);
+  return [
+    plural(s.saved, 'favorite'),
+    `${plural(s.bar, 'bar item')}`,
+    `notes on ${plural(s.notes, 'drink')}`,
+    plural(s.versions, 'recipe version'),
+  ].join(', ');
+}
+function replaceData(data, notice) {
+  const before = Backup.collect(localStorage);
+  Backup.apply(localStorage, data);
+  try {
+    localStorage.setItem(PRE_RESTORE_KEY, JSON.stringify(before));
+    sessionStorage.setItem(RESTORE_NOTICE_KEY, notice);
+  } catch {
+    /* The restore itself succeeded; only the undo copy could not be kept. */
+  }
+  location.reload();
+}
+$('#export-data').onclick = async () => {
+  if (!window.drinker) return;
+  const backup = Backup.collect(localStorage);
+  setDataMessage('');
+  const result = await window.drinker.saveBackup(JSON.stringify(backup, null, 2));
+  if (result.ok) setDataMessage(`Saved ${result.name}: ${describe(backup.data)}.`);
+  else if (!result.canceled) setDataMessage(result.message, true);
+};
+$('#import-data').onclick = async () => {
+  if (!window.drinker) return;
+  resetDataSettings();
+  const file = await window.drinker.openBackup();
+  if (!file.ok) {
+    if (!file.canceled) setDataMessage(file.message, true);
+    return;
+  }
+  try {
+    pendingRestore = Backup.parse(file.text);
+  } catch (error) {
+    setDataMessage(error.message, true);
+    return;
+  }
+  if (Backup.isEmpty(pendingRestore.data)) {
+    pendingRestore = null;
+    setDataMessage(`${file.name} has no favorites, bar items, notes or versions to restore.`, true);
+    return;
+  }
+  const from =
+    pendingRestore.source === 'browser'
+      ? 'data copied from the browser version'
+      : pendingRestore.exportedAt
+        ? `a backup from ${new Date(pendingRestore.exportedAt).toLocaleString()}`
+        : 'a backup';
+  $('#restore-summary').textContent =
+    `${file.name} is ${from}. It has ${describe(pendingRestore.data)}.`;
+  $('#restore-preview').hidden = false;
+  $('#confirm-restore').focus();
+};
+$('#cancel-restore').onclick = () => {
+  resetDataSettings();
+  $('#import-data').focus();
+};
+$('#confirm-restore').onclick = () => {
+  if (!pendingRestore) return;
+  try {
+    replaceData(pendingRestore.data, 'Backup restored. Undo it from Settings if needed.');
+  } catch (error) {
+    setDataMessage(error.message, true);
+  }
+};
+$('#undo-restore').onclick = () => {
+  const before = readStore(PRE_RESTORE_KEY, null);
+  if (!before) return;
+  try {
+    const { data } = Backup.parse(JSON.stringify(before));
+    Backup.apply(localStorage, data);
+    localStorage.removeItem(PRE_RESTORE_KEY);
+    sessionStorage.setItem(RESTORE_NOTICE_KEY, 'Restore undone. Your previous data is back.');
+    location.reload();
+  } catch (error) {
+    setDataMessage(error.message, true);
+  }
+};
+
 initializeNotebook();
 initializeBar();
 rebuildControls();
@@ -1000,6 +1101,13 @@ try {
 } catch {}
 $('#retry-catalog').onclick = () => loadCatalog({ force: true });
 loadCatalog();
+try {
+  const notice = sessionStorage.getItem(RESTORE_NOTICE_KEY);
+  if (notice) {
+    sessionStorage.removeItem(RESTORE_NOTICE_KEY);
+    setTimeout(() => showToast(notice), 300);
+  }
+} catch {}
 
 // Ambient presentation is optional and remembers the preference.
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');

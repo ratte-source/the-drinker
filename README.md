@@ -32,7 +32,7 @@ Recipes and photos come from [TheCocktailDB](https://www.thecocktaildb.com/). Th
 not ship with a key: each user enters their own.
 
 1. Get a key from [TheCocktailDB's API page](https://www.thecocktaildb.com/api.php).
-2. In the app, choose **API key** in the header (or **Add API key** under the search bar).
+2. In the app, choose **Settings** in the header (or **Add API key** under the search bar).
 3. Paste the key and choose **Save and import**.
 
 The app checks the key with one request, saves it, and imports the collection straight away.
@@ -100,7 +100,23 @@ Animations stay off when the OS asks for reduced motion. Press **/** to jump to 
 
 The user-data folder is `%APPDATA%\The Drinker` on Windows,
 `~/Library/Application Support/The Drinker` on macOS, and `~/.config/The Drinker` on Linux.
-Nothing you write is sent anywhere. There's no account, sync or export yet.
+Nothing you write is sent anywhere. There's no account or sync.
+
+## Backup and restore
+
+In **Settings → Your data**:
+
+- **Save a backup…** writes your favorites, bar, notes, recipe versions and preferences to a
+  JSON file you choose. Backups never include your API key or the recipe cache.
+- **Restore from a backup…** shows what the file contains, then replaces your current data
+  once you confirm. **Undo last restore** brings back what you had before.
+
+Restore also accepts a copy of the old browser version's data. To make one, open the old
+version in your browser, open the developer console (F12), run
+`copy(JSON.stringify(localStorage))`, paste the result into a text file saved as `.json`, and
+restore that file.
+
+Restored data is checked before it is saved: unknown fields and invalid entries are dropped.
 
 ## Project layout
 
@@ -115,6 +131,7 @@ src/
   catalog.js           Recipe normalization, spirit classification, measure scaling
   bar.js               Ingredient aliases and availability matching
   personal.js          Notes and personal-version model
+  backup.js            Backup file format, validation and restore
 test/                  node:test unit tests
 ```
 

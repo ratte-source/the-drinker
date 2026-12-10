@@ -1,6 +1,7 @@
 const {
   app,
   BrowserWindow,
+  dialog,
   ipcMain,
   net,
   protocol,
@@ -8,6 +9,7 @@ const {
   session,
   shell,
 } = require('electron');
+const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { createCatalogService, verifyKey } = require('./catalog-service.cjs');
@@ -15,6 +17,8 @@ const { createKeyStore } = require('./key-store.cjs');
 
 const APP_ORIGIN = 'app://drinker';
 const SRC_DIR = path.join(__dirname, '..', 'src');
+const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+const BACKUP_FILTERS = [{ name: 'The Drinker backup', extensions: ['json'] }];
 const PROVIDER_URLS = ['https://www.thecocktaildb.com/*', 'https://thecocktaildb.com/*'];
 
 // A fixed custom origin keeps localStorage (favorites, bar, notes) stable across dev and packaged builds.
@@ -85,6 +89,44 @@ function registerIpc() {
   handle('key:clear', () => {
     keyStore.clear();
     return keyStore.status();
+  });
+  handle('backup:save', async (text) => {
+    if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_BACKUP_BYTES)
+      return { ok: false, message: 'This backup is too large to save.' };
+    const date = new Date().toISOString().slice(0, 10);
+    const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save a backup of your data',
+      defaultPath: path.join(app.getPath('documents'), `The Drinker backup ${date}.json`),
+      filters: BACKUP_FILTERS,
+    });
+    if (canceled || !filePath) return { ok: false, canceled: true };
+    try {
+      await fs.writeFile(filePath, text, 'utf8');
+      return { ok: true, name: path.basename(filePath) };
+    } catch {
+      return { ok: false, message: 'Could not write the backup file there. Try another folder.' };
+    }
+  });
+  handle('backup:open', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+      title: 'Restore from a backup',
+      defaultPath: app.getPath('documents'),
+      filters: [...BACKUP_FILTERS, { name: 'All files', extensions: ['*'] }],
+      properties: ['openFile'],
+    });
+    if (canceled || !filePaths.length) return { ok: false, canceled: true };
+    try {
+      const { size } = await fs.stat(filePaths[0]);
+      if (size > MAX_BACKUP_BYTES)
+        return { ok: false, message: 'That file is too large to be a The Drinker backup.' };
+      return {
+        ok: true,
+        name: path.basename(filePaths[0]),
+        text: await fs.readFile(filePaths[0], 'utf8'),
+      };
+    } catch {
+      return { ok: false, message: 'Could not read that file.' };
+    }
   });
 }
 

@@ -13,6 +13,7 @@
     <script defer src="catalog.js"></script>
     <script defer src="bar.js"></script>
     <script defer src="personal.js"></script>
+    <script defer src="backup.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -26,7 +27,7 @@
         <a href="#collection">The collection</a><button id="nav-bar">Your bar ↗</button>
       </nav>
       <div class="header-actions">
-        <button id="open-settings" aria-haspopup="dialog">API key</button>
+        <button id="open-settings" aria-haspopup="dialog">Settings</button>
         <button id="ambient-toggle" aria-pressed="true">
           <span class="status-dot"></span> Neon on
         </button>
@@ -279,8 +280,9 @@
     </dialog>
     <dialog id="settings" aria-labelledby="settings-title">
       <button id="close-settings" class="dialog-close" aria-label="Close settings">✕</button>
-      <p class="eyebrow">CONNECT YOUR RECIPE SOURCE</p>
-      <h2 id="settings-title">TheCocktailDB API key</h2>
+      <p class="eyebrow">SETTINGS</p>
+      <h2 id="settings-title">Settings</h2>
+      <h3 id="key-title">TheCocktailDB API key</h3>
       <p>
         The Drinker imports recipes and photos from TheCocktailDB with your own API key. Get one
         from
@@ -304,6 +306,28 @@
       </form>
       <p id="key-message" class="key-message" role="status" aria-live="polite"></p>
       <button id="remove-key" class="danger-link" hidden>Remove saved key</button>
+      <section class="data-settings" aria-labelledby="data-title">
+        <h3 id="data-title">Your data</h3>
+        <p>
+          Favorites, your bar, notes and recipe versions are stored only on this computer. Save a
+          backup file to keep them safe or move them to another computer. Backups never include your
+          API key.
+        </p>
+        <div class="data-actions">
+          <button id="export-data">Save a backup…</button
+          ><button id="import-data">Restore from a backup…</button>
+        </div>
+        <div id="restore-preview" class="restore-preview" hidden>
+          <p id="restore-summary"></p>
+          <p>Restoring replaces your current favorites, bar, notes and versions.</p>
+          <div class="data-actions">
+            <button id="confirm-restore" class="primary-button">Replace with this backup</button
+            ><button id="cancel-restore">Cancel</button>
+          </div>
+        </div>
+        <p id="data-message" class="data-message" role="status" aria-live="polite"></p>
+        <button id="undo-restore" class="danger-link" hidden>Undo last restore</button>
+      </section>
     </dialog>
     <div id="toast" role="status" aria-live="polite"></div>
   </body>

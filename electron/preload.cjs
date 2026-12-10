@@ -6,4 +6,6 @@ contextBridge.exposeInMainWorld('drinker', {
   keyStatus: () => ipcRenderer.invoke('key:status'),
   setApiKey: (key) => ipcRenderer.invoke('key:set', String(key ?? '')),
   clearApiKey: () => ipcRenderer.invoke('key:clear'),
+  saveBackup: (text) => ipcRenderer.invoke('backup:save', String(text)),
+  openBackup: () => ipcRenderer.invoke('backup:open'),
 });
