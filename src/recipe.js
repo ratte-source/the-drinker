@@ -10,8 +10,15 @@ function recipeContent() {
   }
   const d = currentDrink();
   if (!d) return;
+  // Imported drinks have no real description, only their first ingredients; don't repeat those.
+  const echo =
+    d.description ===
+    d.ingredients
+      .slice(0, 3)
+      .map((i) => i[0])
+      .join(' · ');
   $('#recipe-content').innerHTML =
-    `${art(d, true)}<p class="eyebrow">${escapeHtml(d.base)} / ${escapeHtml(d.method)} / ${escapeHtml(d.glass)}</p><h2 id="recipe-title">${escapeHtml(d.name)}</h2><p>${escapeHtml(d.description)}</p>${d.custom ? customControls(d) : versionControls(d)}${recipeAvailability(d)}<div class="recipe-actions"><button class="primary-button" id="start-mixing">Let’s make it ↗</button>${partyButton(opened)}${madeItButton()}</div><h3>Ingredients <small id="serving-summary">(${servings} ${servings === 1 ? 'serving' : 'servings'})</small></h3>${scalingControls('recipe')}<p class="scaling-note">${scalingNote()}</p><ul id="recipe-amounts">${d.ingredients.map((i) => `<li><strong>${escapeHtml(scaledAmount(i))}</strong> ${escapeHtml(i[0])}</li>`).join('')}</ul>${costNote(d)}<h3>Make it</h3><p class="instructions">${escapeHtml(d.steps)}</p><p class="recipe-note">${d.source ? `${d.personalVersion ? 'Original recipe and photo' : 'Recipe and photo'}: <a href="https://www.thecocktaildb.com/drink/${d.sourceId}" target="_blank" rel="noopener noreferrer">TheCocktailDB ↗</a>.` : d.custom ? 'Your own recipe.' : 'Built-in starter recipe.'} Measures use 1 oz ≈ 30 ml. Other measures are shown as supplied.</p>`;
+    `${art(d, true)}<p class="eyebrow">${escapeHtml(d.base)} / ${escapeHtml(d.method)} / ${escapeHtml(d.glass)}</p><h2 id="recipe-title">${escapeHtml(d.name)}</h2>${d.description && !echo ? `<p>${escapeHtml(d.description)}</p>` : ''}${d.custom ? '' : versionPicker(d)}${pantry.size ? recipeAvailability(d) : ''}<div class="recipe-actions"><button class="primary-button" id="start-mixing">Let’s make it ↗</button>${partyButton(opened)}${madeItButton()}</div><h3>Ingredients <small id="serving-summary">(${servings} ${servings === 1 ? 'serving' : 'servings'})</small></h3>${scalingControls('recipe')}<ul id="recipe-amounts">${d.ingredients.map((i) => `<li><strong>${escapeHtml(scaledAmount(i))}</strong> ${escapeHtml(i[0])}</li>`).join('')}</ul>${costNote(d)}<p class="scaling-note">${scalingNote()}</p><h3>Make it</h3><p class="instructions">${escapeHtml(d.steps)}</p><h3>Make it yours</h3>${d.custom ? customControls(d) : versionControls(d)}<p class="recipe-note">${d.source ? `${d.personalVersion ? 'Original recipe and photo' : 'Recipe and photo'}: <a href="https://www.thecocktaildb.com/drink/${d.sourceId}" target="_blank" rel="noopener noreferrer">TheCocktailDB ↗</a>.` : d.custom ? 'Your own recipe.' : 'Built-in starter recipe.'} Measures use 1 oz ≈ 30 ml. Other measures are shown as supplied.</p>`;
   $('#recipe-content').insertAdjacentHTML('beforeend', journalPanel() + notebookPanel());
   watchImages($('#recipe-content'));
 }
@@ -57,9 +64,15 @@ $('#recipe').addEventListener('click', (e) => {
   }
 });
 
+/** Near the top, and only once you have versions: which recipe you're looking at. */
+function versionPicker(d) {
+  const e = entryFor(opened);
+  if (!e.versions.length) return '';
+  return `<label class="version-picker">Recipe<select id="recipe-version"><option value="">Original recipe${!e.preferred ? ' · Default' : ''}</option>${e.versions.map((v) => `<option value="${escapeHtml(v.id)}" ${v.id === selectedVersion ? 'selected' : ''}>★ ${escapeHtml(v.title)}${e.preferred === v.id ? ' · Preferred' : ''}</option>`).join('')}</select></label>`;
+}
 function versionControls(d) {
   const e = entryFor(opened);
-  return `<section class="version-controls"><label>Recipe version<select id="recipe-version"><option value="">Original recipe${!e.preferred ? ' · Default' : ''}</option>${e.versions.map((v) => `<option value="${escapeHtml(v.id)}" ${v.id === selectedVersion ? 'selected' : ''}>${escapeHtml(v.title)}${e.preferred === v.id ? ' · Preferred' : ''}</option>`).join('')}</select></label><p>${d.personalVersion ? `Your version: ${escapeHtml(d.personalVersion)}. The original recipe remains available.` : 'Viewing the original recipe.'}</p>${derivedLinks(opened)}<div class="notebook-actions"><button id="create-version">Make it my own</button><button id="new-from-this">Start a new drink from this</button>${d.personalVersion ? '<button id="edit-version">Edit this version</button><button id="delete-version">Delete version</button>' : ''}${selectedVersion !== e.preferred ? `<button id="prefer-version">${selectedVersion ? 'Make preferred' : 'Use original by default'}</button>` : ''}</div><p class="notebook-status" role="status">${escapeHtml(notebookMessage)}</p>${undoVersion ? '<button id="undo-version">Undo deletion</button>' : ''}</section>`;
+  return `<section class="version-controls"><p>${d.personalVersion ? `Showing your version, “${escapeHtml(d.personalVersion)}”. The original is in the Recipe list at the top.` : e.versions.length ? 'Showing the original recipe.' : 'Adjust this recipe into your own version, or use it to start a new drink. The original never changes.'}</p>${derivedLinks(opened)}<div class="notebook-actions"><button id="create-version">Make it my own</button><button id="new-from-this">Start a new drink from this</button>${d.personalVersion ? '<button id="edit-version">Edit this version</button><button id="delete-version">Delete version</button>' : ''}${selectedVersion !== e.preferred ? `<button id="prefer-version">${selectedVersion ? 'Make preferred' : 'Use original by default'}</button>` : ''}</div><p class="notebook-status" role="status">${escapeHtml(notebookMessage)}</p>${undoVersion ? '<button id="undo-version">Undo deletion</button>' : ''}</section>`;
 }
 function derivedLinks(id) {
   const derived = derivedFrom(id);

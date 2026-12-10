@@ -160,7 +160,7 @@ function initializeNotebook() {
       selectedVersion = e.target.value || null;
       notebookMessage = '';
       recipeContent();
-      $('#recipe-version').focus();
+      $('#recipe-version')?.focus();
     }
   });
   $('#recipe-content').addEventListener('submit', (e) => {
@@ -191,7 +191,7 @@ function initializeNotebook() {
       undoVersion = null;
       notebookMessage = 'Recipe version saved.';
       refreshPersonal();
-      $('#recipe-version').focus();
+      $('#recipe-version')?.focus();
     } catch (error) {
       $('#version-status').textContent = error.message;
     }
@@ -260,7 +260,7 @@ function initializeNotebook() {
           : 'Original recipe is now the default.';
         refreshPersonal();
       } else recipeContent();
-      $('#recipe-version').focus();
+      $('#recipe-version')?.focus();
     }
     if (id === 'delete-version') {
       const before = structuredClone(entryFor(opened));
@@ -282,7 +282,7 @@ function initializeNotebook() {
         selectedVersion = entryFor(opened).preferred;
         notebookMessage = 'Version restored.';
         refreshPersonal();
-        $('#recipe-version').focus();
+        $('#recipe-version')?.focus();
       } else recipeContent();
     }
   });

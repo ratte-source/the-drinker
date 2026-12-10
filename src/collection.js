@@ -1,4 +1,4 @@
-/* The Drinks view: cards, filters, search, and the hero. */
+/* The Drinks view: the home strip, cards, filters, search and paging. */
 function photoSrc(d) {
   if (d.custom && d.photo) return `creations/${d.id}.jpg?v=${d.photo}`;
   if (d.image && d.sourceId) return `photos/${d.sourceId}.jpg`;
@@ -73,6 +73,9 @@ function render() {
     ? `Hide ${plural(hiddenCount, 'duplicate')}`
     : `Show ${plural(hiddenCount, 'hidden duplicate')}`;
   watchImages($('#cards'));
+  // While searching, the results matter more than tonight's suggestions.
+  $('#home-rows').hidden = Boolean(query);
+  if (!query) renderHome();
   renderCreations();
   updateTabCounts();
   renderParty();
@@ -262,20 +265,4 @@ document.addEventListener('keydown', (e) => {
       block: 'center',
     });
   }
-});
-$('#hero-art').addEventListener('pointermove', (e) => {
-  if (!neonEnabled || motionPreference.matches || e.pointerType === 'touch') return;
-  const rect = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty(
-    '--art-x',
-    ((e.clientX - rect.left) / rect.width - 0.5) * 14 + 'px',
-  );
-  e.currentTarget.style.setProperty(
-    '--art-y',
-    ((e.clientY - rect.top) / rect.height - 0.5) * 12 + 'px',
-  );
-});
-$('#hero-art').addEventListener('pointerleave', (e) => {
-  e.currentTarget.style.setProperty('--art-x', '0px');
-  e.currentTarget.style.setProperty('--art-y', '0px');
 });

@@ -108,7 +108,13 @@ saves the result in the user-data folder (`cocktails.json`). It refreshes weekly
 The app has four sections, switched from the tab bar at the top: **Drinks**, **My bar**, **My
 creations** and **Party**.
 
-**Drinks.** The scrolling recipe collection. Search by name, spirit or ingredient, filter by
+**Drinks.** Opens on **What are we making?**: a search box, then rows of drinks you can make
+from your shelf right now (**Ready tonight**), drinks one ingredient away (with what's missing),
+and **Your favorites** (saved, or rated 4 stars or more), best-rated first. **See all** jumps to
+the full list with that filter on. With an empty shelf, it points you to My bar. While you
+search, the rows step aside for the results.
+
+Below that is the full recipe collection. Search by name, spirit or ingredient, filter by
 spirit, and switch between **Discover**, **Saved** and **Mine** (your own drinks). With items on
 your shelf, filter by **Ready to mix** or **One ingredient away**. **Skip optional garnishes**
 ignores ingredients explicitly marked as garnish/optional, plus citrus peels, twists, slices
@@ -207,12 +213,18 @@ while you mix (untick **Keep screen on** to stop that). **Bar-side mode** shrink
 a narrow panel at the edge of the screen that can **Stay on top** of other windows; leaving
 mixing puts the window back.
 
+**Recipes.** A recipe opens with what you need to make it: whether your bar has it, the
+**Let's make it**, **Add to party** and **Made it** buttons, then the ingredients and steps.
+**Make it yours** (versions, new drinks, photos) and your tasting log and notes follow. Once you
+have a version of a drink, a **Recipe** picker under the title switches between it and the
+original.
+
 **Personal notes and versions.** Every drink has auto-saved notes. **Make it my own** copies
 the recipe into an editor for ingredients, amounts, glassware, method and instructions. A
 version marked preferred drives the cards, search, spirit filters, bar matching and mixing
 mode. The original recipe is always one click away and never changes.
 
-**Look and feel.** A dark neon theme with an optional ambient animation (**Neon on/off**). Sections and pages fade in as you switch.
+**Look and feel.** A dark neon theme with an optional ambient animation (**Neon on/off**). Sections and pages fade in as you switch. The window reopens at the size and position you left it, maximized or not.
 Animations stay off when the OS asks for reduced motion. Press **/** to jump to search.
 
 ## Where your data lives
@@ -224,6 +236,7 @@ Animations stay off when the OS asks for reduced motion. Press **/** to jump to 
 | Saved recipe photos                                                 | `photos\` in the app's user-data folder        |
 | Photos of your own drinks                                           | `creations\` in the app's user-data folder     |
 | Update preference                                                   | `preferences.json` in the user-data folder     |
+| Window size and position                                            | `window-state.json` in the user-data folder    |
 | Automatic backup folder and schedule                                | `auto-backup.json` in the user-data folder     |
 | Favorites, bar, notes, versions, creations, party plan, preferences | The app window's local storage                 |
 | Tasting log, bottle details                                         | The app window's local storage                 |
@@ -265,7 +278,7 @@ Restored data is checked before it is saved: unknown fields and invalid entries 
 
 ```text
 electron/
-  main.cjs             Window, app:// file serving, IPC, network guard
+  main.cjs             Window (and its remembered size), app:// file serving, IPC, network guard
   preload.cjs          The window.drinker bridge exposed to the page
   catalog-service.cjs  TheCocktailDB import, caching and retry throttling
   key-store.cjs        Encrypted API key storage
@@ -280,7 +293,8 @@ src/
   starters.js          Built-in starter recipes
   core.js              Shared state, storage helpers, sorting and duplicate hiding
   catalog-load.js      Loading recipes from the main process
-  collection.js        Drinks view: cards, filters, search, sort
+  collection.js        Drinks view: cards, filters, search, sort, paging
+  home-view.js         The top of Drinks: ready tonight, one away, favorites
   recipe.js            Recipe dialog content
   editors.js           Version and drink editors, notes, photos of your drinks
   mixing.js            Mixing mode, scaling, bar-side mode

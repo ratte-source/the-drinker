@@ -42,6 +42,43 @@ if (process.env.DRINKER_USER_DATA) app.setPath('userData', process.env.DRINKER_U
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let mainWindow = null;
+// The window's size before bar-side mode shrank it, so it can go back (and be remembered).
+let normalBounds = null;
+let wasMaximized = false;
+
+// Window size, position and maximized state are remembered between runs.
+const DEFAULT_SIZE = { width: 1280, height: 860 };
+const windowStateFile = () => path.join(app.getPath('userData'), 'window-state.json');
+function readWindowState() {
+  try {
+    const s = JSON.parse(require('node:fs').readFileSync(windowStateFile(), 'utf8'));
+    const n = (v) => Number.isInteger(v) && Math.abs(v) < 100000;
+    if (![s.x, s.y, s.width, s.height].every(n) || s.width < 380 || s.height < 560) return null;
+    // Only reuse a position that is still mostly on a connected screen.
+    const visible = screen.getAllDisplays().some(({ workArea: a }) => {
+      const w = Math.min(s.x + s.width, a.x + a.width) - Math.max(s.x, a.x);
+      const h = Math.min(s.y + s.height, a.y + a.height) - Math.max(s.y, a.y);
+      return w >= 200 && h >= 150;
+    });
+    const size = { width: s.width, height: s.height };
+    return {
+      bounds: visible ? { ...size, x: s.x, y: s.y } : size,
+      maximized: s.maximized === true,
+    };
+  } catch {
+    return null;
+  }
+}
+function saveWindowState() {
+  if (!mainWindow) return;
+  const bounds = normalBounds ?? mainWindow.getNormalBounds();
+  const maximized = normalBounds ? wasMaximized : mainWindow.isMaximized();
+  try {
+    require('node:fs').writeFileSync(windowStateFile(), JSON.stringify({ ...bounds, maximized }));
+  } catch {
+    /* Not worth failing a close over. */
+  }
+}
 let keyStore;
 let catalog;
 let updater;
@@ -213,14 +250,14 @@ function registerIpc() {
     return true;
   });
   // Bar-side mode: a narrow window at the screen's edge that can stay on top, and keep-awake.
-  let normalBounds = null;
   let awakeId = null;
   handle('barside:set', (on, onTop) => {
     if (!mainWindow) return false;
     if (on) {
       if (!normalBounds) {
-        normalBounds = mainWindow.getBounds();
-        if (mainWindow.isMaximized()) mainWindow.unmaximize();
+        wasMaximized = mainWindow.isMaximized();
+        normalBounds = mainWindow.getNormalBounds();
+        if (wasMaximized) mainWindow.unmaximize();
         if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
         const area = screen.getDisplayMatching(normalBounds).workArea;
         const height = Math.min(860, area.height - 40);
@@ -235,6 +272,7 @@ function registerIpc() {
     } else {
       mainWindow.setAlwaysOnTop(false);
       if (normalBounds) mainWindow.setBounds(normalBounds);
+      if (normalBounds && wasMaximized) mainWindow.maximize();
       normalBounds = null;
     }
     return true;
@@ -328,9 +366,10 @@ function openExternally(url) {
 }
 
 function createWindow() {
+  const saved = readWindowState();
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 860,
+    ...DEFAULT_SIZE,
+    ...saved?.bounds,
     minWidth: 380,
     minHeight: 560,
     backgroundColor: '#090b13',
@@ -355,8 +394,15 @@ function createWindow() {
     event.preventDefault();
     openExternally(url);
   });
-  mainWindow.once('ready-to-show', () => mainWindow.show());
-  mainWindow.on('closed', () => (mainWindow = null));
+  mainWindow.once('ready-to-show', () => {
+    if (saved?.maximized) mainWindow.maximize();
+    mainWindow.show();
+  });
+  mainWindow.on('close', saveWindowState);
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+    normalBounds = null;
+  });
   mainWindow.loadURL(APP_ORIGIN + '/index.html');
 }
 

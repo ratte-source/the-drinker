@@ -22,6 +22,7 @@
     <script defer src="core.js"></script>
     <script defer src="catalog-load.js"></script>
     <script defer src="collection.js"></script>
+    <script defer src="home-view.js"></script>
     <script defer src="recipe.js"></script>
     <script defer src="editors.js"></script>
     <script defer src="mixing.js"></script>
@@ -63,149 +64,33 @@
     </div>
     <main>
       <div id="view-drinks" class="view">
-        <section class="hero" aria-labelledby="hero-title">
-          <div class="hero-copy">
-            <p class="eyebrow"><span class="status-dot"></span> AFTER HOURS / ANYTIME</p>
-            <h1 id="hero-title">Good taste.<br /><span>New frequency.</span></h1>
-            <p class="intro">
-              Classic cocktails. Fresh possibilities.<br />Find your next favorite, work with what’s
-              on your shelf,<br class="desktop-break" />
-              and make the next pour your own.
-            </p>
-            <div class="hero-actions">
-              <a class="explore" href="#collection">Find your next pour <span>↗</span></a
-              ><button id="surprise" class="secondary-button">
-                Surprise me <span aria-hidden="true">⤨</span>
-              </button>
+        <section class="home" aria-labelledby="home-title">
+          <div class="home-head">
+            <div>
+              <p class="eyebrow" id="home-eyebrow">TONIGHT</p>
+              <h1 id="home-title">What are we making?</h1>
+              <p id="home-summary" class="home-summary"></p>
             </div>
-            <div class="hero-footnote">
-              <span>01 — DISCOVER</span><span>02 — MAKE IT YOURS</span><span>03 — MIX</span>
-            </div>
+            <button id="surprise" class="secondary-button">
+              Surprise me <span aria-hidden="true">⤨</span>
+            </button>
           </div>
-          <div class="hero-art" id="hero-art">
-            <div class="art-top">
-              <span><i class="status-dot"></i> THE SIGNATURE SIGNAL</span><span>001 / TD</span>
-            </div>
-            <div class="orbital orbit-one"></div>
-            <div class="orbital orbit-two"></div>
-            <div class="hero-grid"></div>
-            <svg class="hero-glass" viewBox="0 0 440 400" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient
-                  id="edge"
-                  x1="130"
-                  y1="140"
-                  x2="330"
-                  y2="330"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop stop-color="#a9fff7" />
-                  <stop offset=".5" stop-color="#5ee6f0" stop-opacity=".2" />
-                  <stop offset="1" stop-color="#ff80c8" />
-                </linearGradient>
-                <linearGradient
-                  id="pour"
-                  x1="220"
-                  y1="180"
-                  x2="220"
-                  y2="325"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop stop-color="#ff5b9e" stop-opacity=".8" />
-                  <stop offset="1" stop-color="#a92781" stop-opacity=".25" />
-                </linearGradient>
-                <radialGradient id="floor">
-                  <stop stop-color="#25e9db" stop-opacity=".3" />
-                  <stop offset="1" stop-color="#25e9db" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <ellipse cx="229" cy="352" rx="147" ry="28" fill="url(#floor)" />
-              <g transform="rotate(-9 220 230)">
-                <path
-                  d="M130 132 L151 310 Q153 333 179 335 L269 335 Q295 332 297 310 L319 132"
-                  fill="#9cffff"
-                  fill-opacity=".035"
-                  stroke="url(#edge)"
-                  stroke-width="3"
-                />
-                <path
-                  d="M141 193 Q226 214 308 193 L294 305 Q292 326 269 328 L180 328 Q158 326 156 305Z"
-                  fill="url(#pour)"
-                />
-                <ellipse
-                  cx="224"
-                  cy="193"
-                  rx="83"
-                  ry="15"
-                  fill="#ff80bf"
-                  fill-opacity=".3"
-                  stroke="#ff6bbb"
-                />
-                <ellipse cx="224" cy="133" rx="94" ry="17" stroke="url(#edge)" stroke-width="3" />
-                <path d="M141 145 L159 302" stroke="#caffff" stroke-opacity=".6" stroke-width="2" />
-                <rect
-                  x="166"
-                  y="174"
-                  width="63"
-                  height="63"
-                  rx="11"
-                  transform="rotate(15 166 174)"
-                  fill="#b7ffff"
-                  fill-opacity=".13"
-                  stroke="#a9fff7"
-                  stroke-opacity=".8"
-                />
-                <rect
-                  x="230"
-                  y="211"
-                  width="59"
-                  height="59"
-                  rx="11"
-                  transform="rotate(-12 230 211)"
-                  fill="#b7ffff"
-                  fill-opacity=".12"
-                  stroke="#a9fff7"
-                  stroke-opacity=".6"
-                />
-                <circle cx="300" cy="142" r="49" fill="#172627" stroke="#cdfc79" stroke-width="5" />
-                <circle
-                  cx="300"
-                  cy="142"
-                  r="41"
-                  fill="#c4ff76"
-                  fill-opacity=".12"
-                  stroke="#c4ff76"
-                />
-                <path
-                  d="M300 102 V182 M260 142 H340 M271 113 L329 171 M271 171 L329 113"
-                  stroke="#c4ff76"
-                  stroke-opacity=".6"
-                  stroke-width="2"
-                />
-              </g>
-              <path d="M65 240 H111 M339 206 H381" stroke="#3c6971" />
-              <circle cx="65" cy="240" r="3" fill="#5dfbe1" />
-              <circle cx="381" cy="206" r="3" fill="#ff65b9" />
-            </svg>
-            <div class="art-bottom">
-              <div>
-                <span class="eyebrow">A CLASSIC. A NEW GLOW.</span
-                ><strong>Meet your after-hours ritual.</strong>
-              </div>
-              <div class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-            </div>
-          </div>
+          <label class="search home-search"
+            ><span aria-hidden="true">⌕</span
+            ><input
+              id="search"
+              type="search"
+              placeholder="Search a drink, a spirit, an ingredient…"
+              aria-label="Search drinks or ingredients"
+            /><kbd aria-hidden="true">/</kbd></label
+          >
+          <div id="home-rows" class="home-rows"></div>
         </section>
-        <div class="feature-strip">
-          <span><b>↗</b> Discover your next favorite</span
-          ><span><b>◇</b> Mix from your own shelf</span><span><b>✳</b> Fine-tune every recipe</span
-          ><span class="strip-end">YOUR TASTE. YOUR RULES.</span>
-        </div>
         <section id="collection">
           <div class="section-head">
             <div>
-              <p class="eyebrow">THE RECIPE INDEX / EXPLORE</p>
-              <h2>Choose your next pour<span id="count"></span></h2>
+              <p class="eyebrow">THE COLLECTION</p>
+              <h2>All drinks<span id="count"></span></h2>
             </div>
             <div class="view-switch" aria-label="Recipe collection">
               <button id="all" class="active">Discover</button
@@ -215,15 +100,7 @@
           </div>
           <div class="control-deck">
             <div class="toolbar">
-              <label class="search"
-                ><span aria-hidden="true">⌕</span
-                ><input
-                  id="search"
-                  type="search"
-                  placeholder="A drink, a spirit, an ingredient…"
-                  aria-label="Search drinks or ingredients"
-                /><kbd aria-hidden="true">/</kbd></label
-              ><label class="unit-label"
+              <label class="unit-label"
                 >Units
                 <select id="units">
                   <option value="oz">oz</option>
@@ -289,14 +166,6 @@
             <p>Try a different ingredient or clear your filters to explore again.</p>
           </div>
         </section>
-        <aside class="note">
-          <span>THE BALANCE<br /><b>BEHIND THE BUZZ.</b></span>
-          <h3>A little technique.<br /><em>A better kind of cocktail.</em></h3>
-          <p>
-            Spirit, sweetness, citrus, dilution. Get to know the balance, then find your own twist.
-            Great taste is something you make.
-          </p>
-        </aside>
       </div>
 
       <section id="view-bar" class="view" hidden aria-labelledby="bar-title">
