@@ -36,7 +36,7 @@ let keyStore;
 let catalog;
 
 function serveAppFiles() {
-  protocol.handle('app', (request) => {
+  protocol.handle('app', async (request) => {
     const url = new URL(request.url);
     if (url.host !== 'drinker') return new Response('Not found', { status: 404 });
     let pathname;
@@ -47,7 +47,11 @@ function serveAppFiles() {
     }
     const file = path.resolve(SRC_DIR, '.' + pathname);
     if (!file.startsWith(SRC_DIR + path.sep)) return new Response('Not found', { status: 404 });
-    return net.fetch(pathToFileURL(file).toString());
+    // Never cache app files: after an update (or an edit in development) the new code must load.
+    const response = await net.fetch(pathToFileURL(file).toString());
+    const headers = new Headers(response.headers);
+    headers.set('Cache-Control', 'no-store');
+    return new Response(response.body, { status: response.status, headers });
   });
 }
 
