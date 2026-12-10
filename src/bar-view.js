@@ -123,12 +123,51 @@ function renderBar() {
   $('#undo-clear-pantry').hidden = !clearedPantry;
   if (clearedPantry)
     $('#undo-clear-pantry').textContent = `Undo clear (${plural(clearedPantry.size, 'item')})`;
+  renderAdvice();
   $('#known-ingredients').innerHTML = options
     .filter((x) => !customItemFor(x))
     .sort()
     .map((x) => `<option value="${escapeHtml(Bar.label(x))}"></option>`)
     .join('');
   updateTabCounts();
+}
+// What to buy next
+function adviceDrinks(list) {
+  const shown = list.slice(0, 5);
+  const links = shown
+    .map(
+      (d) =>
+        `<button class="link-button" data-open="${escapeHtml(d.id)}">${escapeHtml(d.name)}</button>`,
+    )
+    .join(', ');
+  return list.length > shown.length ? `${links} and ${list.length - shown.length} more` : links;
+}
+function renderAdvice() {
+  const { singles, pairs } = Bar.shoppingAdvice(drinks.map(preferredDrink), pantry, {
+    ignoreGarnishes,
+    extra: barRules,
+  });
+  const empty = (text) => `<li class="advice-empty">${text}</li>`;
+  $('#advice-singles').innerHTML = singles.length
+    ? singles
+        .map(
+          (s) =>
+            `<li><div class="advice-main"><strong>${escapeHtml(labelFor(s.key))}</strong><span class="advice-gain">+${plural(s.unlocks.length, 'drink')}</span></div><p>${adviceDrinks(s.unlocks)}</p>${s.closer ? `<small>Also brings ${plural(s.closer, 'more drink')} within one ingredient.</small>` : ''}<button class="stock-button" data-stock="${escapeHtml(s.key)}">Got it — add to shelf</button></li>`,
+        )
+        .join('')
+    : empty(
+        pantry.size
+          ? 'No single ingredient unlocks a new drink yet. Try a pair, or add more of what you have.'
+          : 'Add what you already have to your shelf, and suggestions appear here.',
+      );
+  $('#advice-pairs').innerHTML = pairs.length
+    ? pairs
+        .map(
+          (p) =>
+            `<li><div class="advice-main"><strong>${p.keys.map((k) => escapeHtml(labelFor(k))).join(' + ')}</strong><span class="advice-gain">+${plural(p.unlocks.length, 'drink')}</span></div><p>${adviceDrinks(p.unlocks)}</p><button class="stock-button" data-stock="${escapeHtml(p.keys.join('|'))}">Got both — add to shelf</button></li>`,
+        )
+        .join('')
+    : empty('No pairs unlock more than one drink right now.');
 }
 function shelfChip(key) {
   const item = customItemFor(key);
@@ -256,6 +295,14 @@ function initializeBarView() {
     $('#clear-pantry').focus();
   };
   $('#custom-item-form').addEventListener('submit', submitCustomItem);
+  $('.advisor').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-stock]');
+    if (!button) return;
+    const keys = button.dataset.stock.split('|');
+    changePantry(() => keys.forEach((k) => pantry.add(k)));
+    showToast(`Added ${keys.map(labelFor).join(' and ')} to your shelf.`);
+    $('#advisor-title').focus?.();
+  });
   $('#cancel-item-edit').onclick = () => closeItemForm();
   document.querySelectorAll('[data-show]').forEach((button) =>
     button.addEventListener('click', () => {

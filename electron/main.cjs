@@ -14,6 +14,8 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { createCatalogService, verifyKey } = require('./catalog-service.cjs');
 const { createKeyStore } = require('./key-store.cjs');
+const { createUpdater } = require('./updater.cjs');
+const { createPhotoCache } = require('./photo-cache.cjs');
 
 const APP_ORIGIN = 'app://drinker';
 const SRC_DIR = path.join(__dirname, '..', 'src');
@@ -34,11 +36,23 @@ if (!app.requestSingleInstanceLock()) app.quit();
 let mainWindow = null;
 let keyStore;
 let catalog;
+let updater;
+let photos;
 
 function serveAppFiles() {
   protocol.handle('app', async (request) => {
     const url = new URL(request.url);
     if (url.host !== 'drinker') return new Response('Not found', { status: 404 });
+    const photo = url.pathname.match(/^\/photos\/(\d{1,10})\.jpg$/);
+    if (photo) {
+      await catalog.info(); // Loads the saved collection so the photo's address is known.
+      const bytes = await photos.get(photo[1]);
+      return bytes
+        ? new Response(bytes, {
+            headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=604800' },
+          })
+        : new Response('Not found', { status: 404 });
+    }
     let pathname;
     try {
       pathname = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
@@ -93,6 +107,52 @@ function registerIpc() {
   handle('key:clear', () => {
     keyStore.clear();
     return keyStore.status();
+  });
+  handle('offline:status', async () => ({
+    recipes: keyStore.get() ? await catalog.info() : null,
+    photos: await photos.status(),
+  }));
+  handle('offline:download', async () => {
+    let last = 0;
+    return photos.downloadAll((progress) => {
+      // At most a few updates a second reach the page.
+      if (progress.done < progress.total && Date.now() - last < 250) return;
+      last = Date.now();
+      mainWindow?.webContents.send('offline:progress', progress);
+    });
+  });
+  handle('offline:cancel', () => photos.cancel());
+  handle('offline:clear', async () => {
+    await photos.clear();
+    return photos.status();
+  });
+  handle('update:state', () => updater.state());
+  handle('update:check', () => updater.check());
+  handle('update:auto', (value) => updater.setAuto(value === true));
+  handle('update:install', () => updater.install());
+  handle('pdf:save', async (name) => {
+    const safeName =
+      String(name ?? '')
+        .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, '')
+        .trim()
+        .slice(0, 100) || 'The Drinker';
+    const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save as PDF',
+      defaultPath: path.join(app.getPath('documents'), safeName + '.pdf'),
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (canceled || !filePath) return { ok: false, canceled: true };
+    try {
+      const pdf = await mainWindow.webContents.printToPDF({
+        // Without background printing the page margins stay white, not the window's dark color.
+        printBackground: false,
+        pageSize: 'Letter',
+      });
+      await fs.writeFile(filePath, pdf);
+      return { ok: true, name: path.basename(filePath) };
+    } catch {
+      return { ok: false, message: 'Could not save the PDF there. Try another folder.' };
+    }
   });
   handle('backup:save', async (text) => {
     if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_BACKUP_BYTES)
@@ -198,10 +258,22 @@ app.whenReady().then(() => {
     cacheFile: path.join(userData, 'cocktails.json'),
     getApiKey: () => keyStore.get(),
   });
+  photos = createPhotoCache({
+    dir: path.join(userData, 'photos'),
+    getUrl: (id) => catalog.photoUrl(id),
+    listIds: () => (keyStore.get() ? catalog.cachedIds() : []),
+    hasKey: () => Boolean(keyStore.get()),
+  });
+  updater = createUpdater({
+    app,
+    prefsFile: path.join(userData, 'preferences.json'),
+    onState: (state) => mainWindow?.webContents.send('update:state', state),
+  });
   serveAppFiles();
   guardNetwork();
   registerIpc();
   createWindow();
+  updater.start();
   app.on('activate', () => {
     if (!BrowserWindow.getAllWindows().length) createWindow();
   });

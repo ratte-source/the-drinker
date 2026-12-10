@@ -343,7 +343,7 @@ function rebuildControls() {
 }
 
 function art(d, detail = false) {
-  return `<div class="drink-art ${d.shape}${detail ? ' detail-art' : ''}" style="--bg:${d.bg};--drink:${d.color};--garnish:${d.garnish}"><div class="mini-glass" aria-hidden="true"></div>${d.image ? `<img src="${escapeHtml(d.image)}" alt="${escapeHtml(d.name)}" loading="${detail ? 'eager' : 'lazy'}" decoding="async">` : ''}</div>`;
+  return `<div class="drink-art ${d.shape}${detail ? ' detail-art' : ''}" style="--bg:${d.bg};--drink:${d.color};--garnish:${d.garnish}"><div class="mini-glass" aria-hidden="true"></div>${d.image && d.sourceId ? `<img src="photos/${escapeHtml(d.sourceId)}.jpg" alt="${escapeHtml(d.name)}" loading="${detail ? 'eager' : 'lazy'}" decoding="async">` : ''}</div>`;
 }
 function watchImages(root) {
   root
@@ -391,6 +391,7 @@ function render() {
   watchImages($('#cards'));
   renderCreations();
   updateTabCounts();
+  renderParty();
 }
 function cardHtml(d) {
   return `<article class="card"><button class="card-open" data-open="${d.id}" aria-label="View ${escapeHtml(d.name)} recipe">${art(d)}<div class="card-body"><span class="card-meta">${escapeHtml(d.base)} / ${escapeHtml(d.method)}</span><h3>${escapeHtml(d.name)}</h3><p>${escapeHtml(d.description)}</p>${cardBadges(d)}${availabilityBadge(d)}<div class="card-bottom"><span>${d.ingredients.length} ingredients · ${escapeHtml(d.glass)}</span><span>Explore recipe ↗</span></div></div></button><button class="save" data-save="${d.id}" aria-label="${saved.has(d.id) ? 'Unsave' : 'Save'} ${escapeHtml(d.name)}" aria-pressed="${saved.has(d.id)}">${saved.has(d.id) ? '♥' : '♡'}</button></article>`;
@@ -422,7 +423,7 @@ function recipeContent() {
   const d = currentDrink();
   if (!d) return;
   $('#recipe-content').innerHTML =
-    `${art(d, true)}<p class="eyebrow">${escapeHtml(d.base)} / ${escapeHtml(d.method)} / ${escapeHtml(d.glass)}</p><h2 id="recipe-title">${escapeHtml(d.name)}</h2><p>${escapeHtml(d.description)}</p>${d.custom ? customControls(d) : versionControls(d)}${recipeAvailability(d)}<button class="primary-button" id="start-mixing">Let’s make it ↗</button><h3>Ingredients <small id="serving-summary">(${servings} ${servings === 1 ? 'serving' : 'servings'})</small></h3>${scalingControls('recipe')}<p class="scaling-note">${scalingNote()}</p><ul id="recipe-amounts">${d.ingredients.map((i) => `<li><strong>${escapeHtml(scaledAmount(i))}</strong> ${escapeHtml(i[0])}</li>`).join('')}</ul><h3>Make it</h3><p class="instructions">${escapeHtml(d.steps)}</p><p class="recipe-note">${d.source ? `${d.personalVersion ? 'Original recipe and photo' : 'Recipe and photo'}: <a href="https://www.thecocktaildb.com/drink/${d.sourceId}" target="_blank" rel="noopener noreferrer">TheCocktailDB ↗</a>.` : d.custom ? 'Your own recipe.' : 'Built-in starter recipe.'} Measures use 1 oz ≈ 30 ml. Other measures are shown as supplied.</p>`;
+    `${art(d, true)}<p class="eyebrow">${escapeHtml(d.base)} / ${escapeHtml(d.method)} / ${escapeHtml(d.glass)}</p><h2 id="recipe-title">${escapeHtml(d.name)}</h2><p>${escapeHtml(d.description)}</p>${d.custom ? customControls(d) : versionControls(d)}${recipeAvailability(d)}<div class="recipe-actions"><button class="primary-button" id="start-mixing">Let’s make it ↗</button>${partyButton(opened)}</div><h3>Ingredients <small id="serving-summary">(${servings} ${servings === 1 ? 'serving' : 'servings'})</small></h3>${scalingControls('recipe')}<p class="scaling-note">${scalingNote()}</p><ul id="recipe-amounts">${d.ingredients.map((i) => `<li><strong>${escapeHtml(scaledAmount(i))}</strong> ${escapeHtml(i[0])}</li>`).join('')}</ul><h3>Make it</h3><p class="instructions">${escapeHtml(d.steps)}</p><p class="recipe-note">${d.source ? `${d.personalVersion ? 'Original recipe and photo' : 'Recipe and photo'}: <a href="https://www.thecocktaildb.com/drink/${d.sourceId}" target="_blank" rel="noopener noreferrer">TheCocktailDB ↗</a>.` : d.custom ? 'Your own recipe.' : 'Built-in starter recipe.'} Measures use 1 oz ≈ 30 ml. Other measures are shown as supplied.</p>`;
   $('#recipe-content').insertAdjacentHTML('beforeend', notebookPanel());
   watchImages($('#recipe-content'));
 }
@@ -1045,6 +1046,7 @@ $('#key-form').addEventListener('submit', async (e) => {
     $('#settings').close();
     showToast('API key saved. Importing recipes…');
     await loadCatalog({ force: true });
+    refreshOffline();
   } finally {
     button.disabled = false;
   }
@@ -1081,6 +1083,7 @@ function describe(data) {
     plural(s.versions, 'recipe version'),
     plural(s.customDrinks, 'drink') + ' of your own',
     plural(s.customIngredients, 'bar item') + ' of your own',
+    plural(s.party, 'drink') + ' in your party plan',
   ].join(', ');
 }
 function replaceData(data, notice) {

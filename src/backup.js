@@ -4,10 +4,11 @@
   const Personal = isNode ? require('./personal.js') : root.Personal;
   const Bar = isNode ? require('./bar.js') : root.Bar;
   const Custom = isNode ? require('./custom.js') : root.Custom;
+  const Party = isNode ? require('./party.js') : root.Party;
 
   const FORMAT = 'the-drinker-backup';
-  // Version 2 added custom drinks and custom bar items. Version 1 files still restore.
-  const VERSION = 2;
+  // Version 2 added custom drinks and bar items, version 3 the party plan. Older files restore.
+  const VERSION = 3;
   const MAX_SAVED = 5000;
   const MAX_BAR = 2000;
   const keys = {
@@ -19,6 +20,7 @@
     notebook: 'drinker-notebook-v1',
     customDrinks: 'drinker-custom-drinks-v1',
     customIngredients: 'drinker-custom-ingredients-v1',
+    party: 'drinker-party-v1',
   };
 
   function readJson(storage, key) {
@@ -47,6 +49,7 @@
       notebook: { ...Personal.sanitize(value.notebook) },
       customDrinks: Custom.sanitizeDrinks(value.customDrinks),
       customIngredients: Custom.sanitizeIngredients(value.customIngredients),
+      party: Party.sanitize(value.party),
     };
   }
 
@@ -65,6 +68,7 @@
         notebook: readJson(storage, keys.notebook),
         customDrinks: readJson(storage, keys.customDrinks),
         customIngredients: readJson(storage, keys.customIngredients),
+        party: readJson(storage, keys.party),
       }),
     };
   }
@@ -131,6 +135,7 @@
       storage.setItem(keys.notebook, JSON.stringify(clean.notebook));
       storage.setItem(keys.customDrinks, JSON.stringify(clean.customDrinks));
       storage.setItem(keys.customIngredients, JSON.stringify(clean.customIngredients));
+      storage.setItem(keys.party, JSON.stringify(clean.party));
     } catch (error) {
       for (const [key, raw] of Object.entries(previous)) {
         try {
@@ -154,6 +159,7 @@
       versions: drinks.reduce((sum, e) => sum + e.versions.length, 0),
       customDrinks: data.customDrinks.length,
       customIngredients: data.customIngredients.length,
+      party: data.party.items.length,
     };
   }
 

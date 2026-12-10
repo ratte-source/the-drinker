@@ -74,6 +74,77 @@
       garnish: '#ba8745',
     };
   }
+  const fractions = {
+    '½': '1/2',
+    '¼': '1/4',
+    '¾': '3/4',
+    '⅓': '1/3',
+    '⅔': '2/3',
+    '⅛': '1/8',
+    '⅜': '3/8',
+    '⅝': '5/8',
+    '⅞': '7/8',
+  };
+  const mlPer = {
+    oz: 30,
+    ounce: 30,
+    ounces: 30,
+    cl: 10,
+    ml: 1,
+    cup: 240,
+    cups: 240,
+    tsp: 5,
+    teaspoon: 5,
+    teaspoons: 5,
+    tbsp: 15,
+    tablespoon: 15,
+    tablespoons: 15,
+  };
+  /** Parses a supplied measure like "1 1/2 oz" or "2 dashes". Null when it is descriptive. */
+  function parseText(original) {
+    const normalized = String(original)
+      .replace(/[½¼¾⅓⅔⅛⅜⅝⅞]/g, (c) => ' ' + fractions[c])
+      .trim();
+    const match = normalized.match(
+      /^\s*(\d+\/\d+|\d+(?:\.\d+)?(?:\s+\d+\/\d+)?|\.\d+)\s*(oz|fl\.?\s*oz\.?|ounces?|cl|ml|cups?|tsp|tbsp|teaspoons?|tablespoons?|dashes?|drops?|leaves|pieces?|cubes?|parts?)\s*$/i,
+    );
+    if (!match) return null;
+    const value = match[1]
+      .split(/\s+/)
+      .reduce(
+        (sum, p) =>
+          sum + (p.includes('/') ? Number(p.split('/')[0]) / Number(p.split('/')[1]) : Number(p)),
+        0,
+      );
+    if (!Number.isFinite(value)) return null;
+    const unit = match[2].toLowerCase();
+    return { value, unit: match[2], factor: mlPer[unit] || (/^fl/.test(unit) ? 30 : 0) };
+  }
+  /**
+   * One ingredient's amount for a single serving, for adding up across recipes:
+   * { ml } for volumes, { count, unit } for dashes, pieces and the like, or null ("as needed").
+   */
+  function parseMeasure(i) {
+    if (i[2] !== 'source') {
+      const n = Number(i[1]);
+      if (!Number.isFinite(n) || n <= 0) return null;
+      if (!i[2]) return { ml: n * 30 };
+      const unit = String(i[2]).toLowerCase();
+      if (mlPer[unit]) return { ml: n * mlPer[unit] };
+      return { count: n, unit: String(i[2]) };
+    }
+    // A range ("2-3 oz") counts as its midpoint when adding up.
+    const range = String(i[1]).match(/^\s*(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*(.*)$/i);
+    const parsed = range
+      ? parseText(`${(Number(range[1]) + Number(range[2])) / 2} ${range[3] || 'pieces'}`)
+      : i[1]
+        ? parseText(i[1])
+        : null;
+    if (!parsed || parsed.value <= 0) return null;
+    return parsed.factor
+      ? { ml: parsed.value * parsed.factor }
+      : { count: parsed.value, unit: parsed.unit };
+  }
   function measure(i, units, servings = 1) {
     if (i[2] !== 'source')
       return i[2]
@@ -84,53 +155,16 @@
     const original = i[1];
     if (!original)
       return servings !== 1 ? 'To taste / as directed (per serving)' : 'To taste / as directed';
-    const fractions = {
-      '½': '1/2',
-      '¼': '1/4',
-      '¾': '3/4',
-      '⅓': '1/3',
-      '⅔': '2/3',
-      '⅛': '1/8',
-      '⅜': '3/8',
-      '⅝': '5/8',
-      '⅞': '7/8',
-    };
-    const normalized = original.replace(/[½¼¾⅓⅔⅛⅜⅝⅞]/g, (c) => ' ' + fractions[c]).trim();
-    const match = normalized.match(
-      /^\s*(\d+\/\d+|\d+(?:\.\d+)?(?:\s+\d+\/\d+)?|\.\d+)\s*(oz|fl\.?\s*oz\.?|ounces?|cl|ml|cups?|tsp|tbsp|teaspoons?|tablespoons?|dashes?|drops?|leaves|pieces?|cubes?|parts?)\s*$/i,
-    );
-    if (!match) return servings !== 1 ? `${original} (per serving)` : original;
-    const value = match[1]
-      .split(/\s+/)
-      .reduce(
-        (sum, p) =>
-          sum + (p.includes('/') ? Number(p.split('/')[0]) / Number(p.split('/')[1]) : Number(p)),
-        0,
-      );
-    if (!Number.isFinite(value)) return servings !== 1 ? `${original} (per serving)` : original;
-    const unit = match[2].toLowerCase();
-    const factor =
-      {
-        oz: 30,
-        cl: 10,
-        ml: 1,
-        cup: 240,
-        cups: 240,
-        tsp: 5,
-        teaspoon: 5,
-        teaspoons: 5,
-        tbsp: 15,
-        tablespoon: 15,
-        tablespoons: 15,
-        ounce: 30,
-        ounces: 30,
-      }[unit] || (/^fl/.test(unit) ? 30 : 0);
-    if (!factor)
-      return servings === 1 ? original : `${Math.round(value * servings * 100) / 100} ${match[2]}`;
-    const ml = value * servings * factor;
+    const parsed = parseText(original);
+    if (!parsed) return servings !== 1 ? `${original} (per serving)` : original;
+    if (!parsed.factor)
+      return servings === 1
+        ? original
+        : `${Math.round(parsed.value * servings * 100) / 100} ${parsed.unit}`;
+    const ml = parsed.value * servings * parsed.factor;
     return `${Math.round((units === 'ml' ? ml : ml / 30) * 100) / 100} ${units}`;
   }
-  const api = { normalize, measure, classifyIngredients, shapeFor };
+  const api = { normalize, measure, parseMeasure, classifyIngredients, shapeFor };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Catalog = api;
 })(globalThis);

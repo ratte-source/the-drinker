@@ -122,7 +122,53 @@
     const text = canonical(name);
     return categoryRules.find(([, pattern]) => pattern.test(text))?.[0] ?? 'Other';
   }
+  /**
+   * What to buy next. Ranks single ingredients by how many drinks they make ready (drinks that
+   * are missing only that), and pairs by the drinks they make ready together. A specific bottle
+   * covers its family, so white rum also unlocks drinks that just need rum.
+   * Returns { singles: [{ key, unlocks, closer }], pairs: [{ keys, unlocks }] }, with drinks
+   * in `unlocks` and `closer` counting drinks that would then be one ingredient away.
+   */
+  function shoppingAdvice(
+    drinks,
+    inventory,
+    { ignoreGarnishes = true, extra = {}, limit = 8 } = {},
+  ) {
+    const oneAway = [];
+    const twoAway = [];
+    for (const drink of drinks) {
+      const { missing } = availability(drink, inventory, ignoreGarnishes, extra);
+      const keys = [...new Set(missing.map(canonical))];
+      if (keys.length === 1) oneAway.push({ drink, need: keys[0] });
+      else if (keys.length === 2) twoAway.push({ drink, need: keys.sort() });
+    }
+    const candidates = new Set([...oneAway.map((x) => x.need), ...twoAway.flatMap((x) => x.need)]);
+    const singles = [...candidates]
+      .map((key) => ({
+        key,
+        unlocks: oneAway.filter((x) => matches(key, x.need, extra)).map((x) => x.drink),
+        closer: twoAway.filter((x) => x.need.some((n) => matches(key, n, extra))).length,
+      }))
+      .filter((x) => x.unlocks.length)
+      .sort(
+        (a, b) =>
+          b.unlocks.length - a.unlocks.length || b.closer - a.closer || a.key.localeCompare(b.key),
+      )
+      .slice(0, limit);
+    const pairMap = new Map();
+    for (const { drink, need } of twoAway) {
+      const id = need.join('\u0000');
+      if (!pairMap.has(id)) pairMap.set(id, { keys: need, unlocks: [] });
+      pairMap.get(id).unlocks.push(drink);
+    }
+    const pairs = [...pairMap.values()]
+      .filter((p) => p.unlocks.length > 1)
+      .sort((a, b) => b.unlocks.length - a.unlocks.length || a.keys[0].localeCompare(b.keys[0]))
+      .slice(0, Math.ceil(limit / 2));
+    return { singles, pairs };
+  }
   const api = {
+    shoppingAdvice,
     canonical,
     matches,
     assumed,

@@ -1,6 +1,6 @@
 /* Section navigation and startup. Loaded last, after every view script. */
 
-const VIEWS = ['drinks', 'bar', 'creations'];
+const VIEWS = ['drinks', 'bar', 'creations', 'party'];
 
 /** Shows one section. Keeps the address in step so the tab links and Back button work. */
 function showView(name, { scrollTo = null } = {}) {
@@ -11,6 +11,7 @@ function showView(name, { scrollTo = null } = {}) {
     else tab.removeAttribute('aria-current');
   });
   if (!scrollTo && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  if (name === 'party') renderParty();
   if (scrollTo) document.querySelector(scrollTo)?.scrollIntoView({ block: 'start' });
   else window.scrollTo(0, 0);
 }
@@ -28,6 +29,9 @@ initializeNotebook();
 initializeMixing();
 initializeBarView();
 initializeCreations();
+initializeUpdates();
+initializeOffline();
+initializeParty();
 rebuildControls();
 render();
 routeFromHash();

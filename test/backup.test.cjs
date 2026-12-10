@@ -54,6 +54,12 @@ const filled = () =>
     'drinker-custom-ingredients-v1': JSON.stringify([
       { key: 'rittenhouse', name: 'Rittenhouse', category: 'Spirits', countsAs: 'rye whiskey' },
     ]),
+    'drinker-party-v1': JSON.stringify({
+      title: 'Friday night',
+      guests: 6,
+      perGuest: 2,
+      items: [{ id: 'negroni', servings: 6 }],
+    }),
   });
 
 test('a backup round-trips every kind of user data', () => {
@@ -74,6 +80,7 @@ test('a backup round-trips every kind of user data', () => {
     versions: 1,
     customDrinks: 1,
     customIngredients: 1,
+    party: 1,
   });
 });
 
@@ -88,6 +95,7 @@ test('backups contain only user data, never the API key or recipe cache', () => 
     'ignoreGarnishes',
     'neon',
     'notebook',
+    'party',
     'saved',
     'units',
   ]);
@@ -135,7 +143,7 @@ test('unrelated files and newer backup versions are rejected with clear messages
   assert.throws(() => Backup.parse('[]'), /not a The Drinker backup/);
   assert.throws(() => Backup.parse('{"name":"package"}'), /not a The Drinker backup/);
   assert.throws(
-    () => Backup.parse(JSON.stringify({ format: 'the-drinker-backup', version: 3, data: {} })),
+    () => Backup.parse(JSON.stringify({ format: 'the-drinker-backup', version: 4, data: {} })),
     /newer version/,
   );
 });

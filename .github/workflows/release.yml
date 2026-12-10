@@ -39,7 +39,11 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           draft: true
-          files: dist/The-Drinker-Setup-*.exe
+          # latest.yml and the blockmap let installed copies find and download this update.
+          files: |
+            dist/The-Drinker-Setup-*.exe
+            dist/The-Drinker-Setup-*.exe.blockmap
+            dist/latest.yml
           generate_release_notes: true
           body: |
             ## Download

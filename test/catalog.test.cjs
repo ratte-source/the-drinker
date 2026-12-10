@@ -88,6 +88,8 @@ test('deduplicates imports, caches, coalesces requests, and recovers from offlin
     assert.ok(urls.every((u) => u.startsWith('https://www.thecocktaildb.com/api/json/v1/abc123/')));
     await getCatalog();
     assert.equal(urls.length, queries.length);
+    await getCatalog({ force: true });
+    assert.equal(urls.length, queries.length * 2, 'an explicit update always fetches');
     await fs.writeFile(cacheFile, JSON.stringify({ ...a, updatedAt: '2020-01-01T00:00:00Z' }));
     const offline = createCatalogService({
       cacheFile,
@@ -124,6 +126,26 @@ test('without an API key nothing is fetched and cached recipes are not served', 
     assert.equal(calls, queries.length);
   }));
 
+test('a collection saved by an older version refreshes straight away', () =>
+  withTempDir(async (dir) => {
+    const cacheFile = path.join(dir, 'cache.json');
+    const fresh = new Date().toISOString();
+    await fs.writeFile(cacheFile, JSON.stringify({ drinks: [record], updatedAt: fresh }));
+    let calls = 0;
+    const service = createCatalogService({
+      cacheFile,
+      getApiKey: () => 'abc123',
+      fetcher: async () => {
+        calls++;
+        return ok();
+      },
+    });
+    await service.getCatalog();
+    assert.equal(calls, queries.length);
+    await service.getCatalog();
+    assert.equal(calls, queries.length, 'the refreshed collection is current');
+  }));
+
 test('a rejected key is reported as invalid-key, even when a cache exists', () =>
   withTempDir(async (dir) => {
     const cacheFile = path.join(dir, 'cache.json');
@@ -149,7 +171,7 @@ test('a persistently failing query does not refetch on every request', () =>
       now: () => clock,
       fetcher: async (url) => {
         calls++;
-        return url.endsWith('s=rum') ? status(500) : ok();
+        return url.endsWith('f=r') ? status(500) : ok();
       },
     });
     const first = await service.getCatalog();

@@ -2,10 +2,15 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 const API_ROOT = 'https://www.thecocktaildb.com/api/json/v1/';
-const FRESH_MS = 24 * 60 * 60 * 1000;
+// The collection changes rarely; refresh weekly. Retries after a failure wait RETRY_MS.
+const FRESH_MS = 7 * 24 * 60 * 60 * 1000;
 const RETRY_MS = 60 * 60 * 1000;
+// Bump when the searches change, so saved collections from older versions refresh right away.
+const CACHE_VERSION = 2;
 const TIMEOUT_MS = 10000;
-const queries = [
+// Every first letter and digit pulls in the whole collection. Free keys get up to 25 recipes per
+// letter, so a few well-known names are also searched directly; paid keys get everything.
+const named = [
   'old fashioned',
   'margarita',
   'negroni',
@@ -17,11 +22,15 @@ const queries = [
   'paloma',
   'moscow mule',
   'spritz',
-  'gin',
-  'rum',
-  'vodka',
-  'tequila',
-  'bourbon',
+  'manhattan',
+  'mai tai',
+  'gimlet',
+  'sidecar',
+  'americano',
+];
+const queries = [
+  ...'abcdefghijklmnopqrstuvwxyz0123456789'.split('').map((c) => 'f=' + c),
+  ...named.map((name) => 's=' + encodeURIComponent(name)),
 ];
 
 class CatalogError extends Error {
@@ -32,8 +41,7 @@ class CatalogError extends Error {
 }
 
 const isKeyShaped = (key) => typeof key === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(key);
-const searchUrl = (key, query) =>
-  API_ROOT + encodeURIComponent(key) + '/search.php?s=' + encodeURIComponent(query);
+const searchUrl = (key, query) => API_ROOT + encodeURIComponent(key) + '/search.php?' + query;
 
 /**
  * Checks a TheCocktailDB key with one search. TheCocktailDB answers unknown keys with HTTP 404.
@@ -44,7 +52,7 @@ async function verifyKey(key, fetcher = fetch) {
     throw new CatalogError('invalid-key', 'API keys contain only letters, numbers, - and _.');
   let res;
   try {
-    res = await fetcher(searchUrl(key, 'margarita'), { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    res = await fetcher(searchUrl(key, 's=margarita'), { signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch {
     throw new CatalogError('unreachable', 'Could not reach TheCocktailDB. Check your connection.');
   }
@@ -98,7 +106,9 @@ function createCatalogService({ fetcher = fetch, cacheFile, getApiKey, now = Dat
             if (res.status === 401 || res.status === 403 || res.status === 404) rejected++;
             if (!res.ok) throw Error('upstream');
             const body = await res.json();
-            if (body.drinks !== null && !Array.isArray(body.drinks)) throw Error('invalid');
+            if (typeof body !== 'object' || body === null) throw Error('invalid');
+            // Anything other than a list means no recipes for this search.
+            if (body.drinks !== null && !Array.isArray(body.drinks)) body.drinks = null;
             for (const r of body.drinks || [])
               if (r?.idDrink && r.strDrink && r.strInstructions) records.set(r.idDrink, r);
           } catch {
@@ -115,6 +125,7 @@ function createCatalogService({ fetcher = fetch, cacheFile, getApiKey, now = Dat
     // Keep an existing complete snapshot when a refresh only partially succeeds.
     if (failures && cached && !cached.partial) return { ...cached, stale: true, partial: true };
     const value = {
+      version: CACHE_VERSION,
       drinks: [...records.values()],
       updatedAt: new Date(now()).toISOString(),
       partial: failures > 0,
@@ -136,11 +147,13 @@ function createCatalogService({ fetcher = fetch, cacheFile, getApiKey, now = Dat
     if (!key) return { needsKey: true, drinks: [] };
     await load();
     const age = cached ? now() - Date.parse(cached.updatedAt) : Infinity;
-    if (cached && age < FRESH_MS && !cached.partial) return { ...cached, stale: false };
+    const current = cached?.version === CACHE_VERSION;
+    if (cached && current && age < FRESH_MS && !cached.partial && !force)
+      return { ...cached, stale: false };
     // Don't hammer the provider: after any attempt, reuse what we have for RETRY_MS
     // unless the user explicitly asks to retry.
     if (cached && !force && now() - lastAttempt < RETRY_MS)
-      return { ...cached, stale: age >= FRESH_MS };
+      return { ...cached, stale: age >= FRESH_MS && current };
     if (!pending)
       pending = refresh(key)
         .catch((error) => {
@@ -151,12 +164,34 @@ function createCatalogService({ fetcher = fetch, cacheFile, getApiKey, now = Dat
     return pending;
   }
 
+  /** The photo address for a cached recipe, only from TheCocktailDB's own image paths. */
+  function photoUrl(idDrink) {
+    const record = cached?.drinks.find((r) => r.idDrink === idDrink);
+    try {
+      const url = new URL(record.strDrinkThumb);
+      if (url.protocol === 'https:' && url.hostname === 'www.thecocktaildb.com')
+        if (url.pathname.startsWith('/images/')) return url.href;
+    } catch {
+      /* No usable photo. */
+    }
+    return null;
+  }
+  /** Recipe ids in the cached collection, loading it from disk if needed. */
+  async function cachedIds() {
+    await load();
+    return cached ? cached.drinks.map((r) => r.idDrink) : [];
+  }
+  async function info() {
+    await load();
+    return cached ? { count: cached.drinks.length, updatedAt: cached.updatedAt } : null;
+  }
+
   /** Call when the key changes so the next request refreshes immediately. */
   function resetThrottle() {
     lastAttempt = 0;
   }
 
-  return { getCatalog, resetThrottle };
+  return { getCatalog, resetThrottle, photoUrl, cachedIds, info };
 }
 
 module.exports = { createCatalogService, verifyKey, isKeyShaped, CatalogError, queries };

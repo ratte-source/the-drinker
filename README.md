@@ -18,6 +18,9 @@ The installer isn't code-signed yet, so Windows SmartScreen may say "Windows pro
 PC". Choose **More info**, then **Run anyway**. After installing, add your own TheCocktailDB
 API key in **Settings** (see below).
 
+From 0.5.0 on, the app updates itself (see [Updates](#updates)). Version 0.4.0 has no updater,
+so install 0.5.0 over it once by hand; your data is kept.
+
 ## Building from source
 
 Requires Node.js 20 or newer.
@@ -49,6 +52,9 @@ npm start
    to a **draft** release.
 4. Open the draft under **Releases** on GitHub, review the notes, and choose **Publish**.
 
+Installed copies find the new version through `latest.yml`, which the workflow attaches with the
+installer. Drafts are invisible to them until published.
+
 The app icon lives in `build/` (`icon.png` source, `icon.ico` with sizes from 16 to 256 px).
 
 ## Your TheCocktailDB API key
@@ -74,14 +80,21 @@ No restart is needed.
 - **Removing the key** hides imported recipes and photos again. Your favorites, notes and
   versions for those drinks are kept and come back when you add a key.
 
-Review TheCocktailDB's terms for your use before distributing builds.
+**Which key?** TheCocktailDB's free test key `1` is meant for development and personal or
+educational use, and returns up to 25 recipes per first letter (about 450 recipes in all). A
+[premium key](https://www.thecocktaildb.com/api.php) returns the whole collection; nothing else
+changes in the app. TheCocktailDB's terms ask that apps released publicly on an app store use a
+paid key, and that they be credited as the source.
+
+The Drinker deliberately doesn't ship TheCocktailDB's recipes or photos inside the installer:
+each user downloads them with their own key, then keeps them offline.
 
 ## How recipes are imported
 
-The main process searches TheCocktailDB for a fixed list of classics and spirit names (see
-`queries` in `electron/catalog-service.cjs`), removes duplicates by provider ID, and caches
-the result in the user-data folder (`cocktails.json`) for 24 hours. This is a discovery
-collection, not a full database export.
+The main process searches TheCocktailDB by every first letter and digit, plus a few classics by
+name (see `queries` in `electron/catalog-service.cjs`), removes duplicates by provider ID, and
+saves the result in the user-data folder (`cocktails.json`). It refreshes weekly, or now with
+**Settings → Update recipes now**.
 
 - If the provider is unreachable, the last saved collection is shown and marked as such.
 - If some searches fail, the app keeps the results it has and waits an hour before trying
@@ -92,8 +105,8 @@ collection, not a full database export.
 
 ## Features
 
-The app has three sections, switched from the tab bar at the top: **Drinks**, **My bar** and
-**My creations**.
+The app has four sections, switched from the tab bar at the top: **Drinks**, **My bar**, **My
+creations** and **Party**.
 
 **Drinks.** The scrolling recipe collection. Search by name, spirit or ingredient, filter by
 spirit, and switch between **Discover**, **Saved** and **Mine** (your own drinks). With items on
@@ -109,6 +122,11 @@ same. Specific bottles satisfy general ones (bourbon counts as whiskey) but not 
 Ice and water are always assumed. **Clear shelf** can be undone until you next change the
 shelf.
 
+**What to buy next.** Below your shelf, bottles and ingredients are ranked by how many new drinks
+each would let you make, with the drinks listed, plus pairs that unlock drinks together
+(Campari + sweet vermouth). A specific bottle counts for its family, so white rum also unlocks
+drinks that need just "rum". **Got it** puts it on your shelf.
+
 **Your own bar items.** If an ingredient isn't listed, choose **Add your own item** (or the
 link that appears when a search finds nothing). Give it an optional **Counts as**, so
 "Rittenhouse" counting as rye whiskey satisfies recipes that call for rye whiskey or whiskey.
@@ -123,6 +141,23 @@ An item with a counts-as rule goes on that ingredient's shelf unless you pick on
 - **My versions**: your adjusted versions of catalog recipes (see below), each linking to its
   original.
 - **My bar items**: the items you added, with edit and remove.
+
+**Party.** Add drinks from the planner's search or with **Add to party** on any recipe, set the
+guests and drinks each, and adjust servings (or **Split evenly**). The planner gives you:
+
+- **A shopping list** that adds up every ingredient across the drinks, grouped by shelf, marks
+  what's already on your shelf, and estimates 750 ml bottles for spirits and liqueurs.
+  Unmeasured amounts ("to taste", "top up") are listed as needed; ranges count as their
+  midpoint.
+- **Batching instructions** per drink: stirred drinks get 20% water so the batch pours straight
+  from the fridge, shaken drinks are batched without ice and shaken to order (or diluted 25% to
+  skip the shaker), and anything carbonated is added per glass, never batched.
+- **PDFs**: **Save menu as PDF** for guests, and a shopping list with checkboxes plus the batch
+  sheet for you.
+
+**Offline.** Imported recipes are always saved on your computer. Photos are saved as you view
+them; **Settings → Download all photos** saves the rest (about 17 MB for the free collection) so
+everything works without internet.
 
 **Scaling and units.** Choose ½ to 12 servings and oz or ml in the recipe or mixing view.
 Simple measures (oz, fl oz, ml, cl, tsp, tbsp, cups, including fractions) convert and scale.
@@ -142,22 +177,32 @@ Animations stay off when the OS asks for reduced motion. Press **/** to jump to 
 
 ## Where your data lives
 
-| Data                                                                    | Location                                       |
-| ----------------------------------------------------------------------- | ---------------------------------------------- |
-| API key                                                                 | `api-key.json` in the app's user-data folder   |
-| Imported recipe cache                                                   | `cocktails.json` in the app's user-data folder |
-| Favorites, bar, notes, versions, your drinks and bar items, preferences | The app window's local storage                 |
+| Data                                                                | Location                                       |
+| ------------------------------------------------------------------- | ---------------------------------------------- |
+| API key                                                             | `api-key.json` in the app's user-data folder   |
+| Imported recipe cache                                               | `cocktails.json` in the app's user-data folder |
+| Saved recipe photos                                                 | `photos\` in the app's user-data folder        |
+| Update preference                                                   | `preferences.json` in the user-data folder     |
+| Favorites, bar, notes, versions, creations, party plan, preferences | The app window's local storage                 |
 
 The user-data folder is `%APPDATA%\The Drinker` on Windows,
 `~/Library/Application Support/The Drinker` on macOS, and `~/.config/The Drinker` on Linux.
 Nothing you write is sent anywhere. There's no account or sync.
+
+## Updates
+
+Installed copies check GitHub Releases for a new version when they start and every six hours.
+An update downloads in the background and installs when you quit, or straight away with
+**Restart to update** in the header. Turn automatic checks off, or check now, in **Settings →
+Updates**. Checking sends GitHub an ordinary download request; nothing about you or your data is
+sent. Development runs (`npm start`) never update.
 
 ## Backup and restore
 
 In **Settings → Your data**:
 
 - **Save a backup…** writes your favorites, bar, notes, recipe versions, your own drinks and bar
-  items, and preferences to a JSON file you choose. Backups never include your API key or the recipe cache.
+  items, party plan and preferences to a JSON file you choose. Backups never include your API key or the recipe cache.
 - **Restore from a backup…** shows what the file contains, then replaces your current data
   once you confirm. **Undo last restore** brings back what you had before.
 
@@ -176,16 +221,22 @@ electron/
   preload.cjs          The window.drinker bridge exposed to the page
   catalog-service.cjs  TheCocktailDB import, caching and retry throttling
   key-store.cjs        Encrypted API key storage
+  photo-cache.cjs      Recipe photos saved on disk for offline use
+  updater.cjs          Automatic updates from GitHub Releases
 src/
   index.html, style.css           Page structure and styles
   app.js               Drinks view, recipe dialog, editors, mixing mode, settings
   bar-view.js          My bar view
   creations-view.js    My creations view
+  party-view.js        Party planner view and PDFs
+  offline.js           Settings: offline recipes and photos
+  updates.js           Settings: updates, and the Restart to update button
   boot.js              Section navigation and startup (loaded last)
   catalog.js           Recipe normalization, spirit classification, measure scaling
-  bar.js               Ingredient aliases and availability matching
+  bar.js               Ingredient aliases, availability matching, what to buy next
   personal.js          Notes and personal-version model
   custom.js            Your own drinks and bar items
+  party.js             Party plan, shopping list and batching math
   backup.js            Backup file format, validation and restore
 test/                  node:test unit tests
 ```
@@ -193,9 +244,11 @@ test/                  node:test unit tests
 ## Security notes
 
 - The page runs sandboxed with context isolation and no Node access. It talks to the app only
-  through the four functions in `preload.cjs`.
-- A Content-Security-Policy allows scripts only from the app and images only from the app and
-  TheCocktailDB.
+  through the functions in `preload.cjs`.
+- A Content-Security-Policy allows scripts and images only from the app itself. Photos are
+  fetched by the main process, only from TheCocktailDB's image paths, and served from disk.
+- Updates come only from this repository's GitHub Releases, over HTTPS, and are checked against
+  the SHA-512 hash in `latest.yml`. Builds are not code-signed yet.
 - External links open in your default browser; the window can't navigate away from the app.
 
 ## License

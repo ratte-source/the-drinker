@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090b13" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://www.thecocktaildb.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>The Drinker — After Hours</title>
     <link rel="stylesheet" href="style.css" />
@@ -14,10 +14,14 @@
     <script defer src="bar.js"></script>
     <script defer src="personal.js"></script>
     <script defer src="custom.js"></script>
+    <script defer src="party.js"></script>
     <script defer src="backup.js"></script>
     <script defer src="app.js"></script>
     <script defer src="bar-view.js"></script>
     <script defer src="creations-view.js"></script>
+    <script defer src="updates.js"></script>
+    <script defer src="offline.js"></script>
+    <script defer src="party-view.js"></script>
     <script defer src="boot.js"></script>
   </head>
   <body>
@@ -34,10 +38,13 @@
             >My bar <span class="tab-count" id="tab-bar-count">0</span></a
           ><a class="tab" href="#creations" data-view="creations"
             >My creations <span class="tab-count" id="tab-creations-count">0</span></a
+          ><a class="tab" href="#party" data-view="party"
+            >Party <span class="tab-count" id="tab-party-count">0</span></a
           >
         </nav>
         <div class="header-actions">
-          <button id="open-settings" aria-haspopup="dialog">Settings</button>
+          <button id="update-ready" class="update-ready" hidden>Restart to update</button
+          ><button id="open-settings" aria-haspopup="dialog">Settings</button>
           <button id="ambient-toggle" aria-pressed="true">
             <span class="status-dot"></span> Neon on
           </button>
@@ -337,6 +344,25 @@
             </details>
           </section>
         </div>
+        <section class="panel advisor" aria-labelledby="advisor-title">
+          <div class="panel-head">
+            <h3 id="advisor-title" tabindex="-1">What to buy next</h3>
+          </div>
+          <p class="panel-help">
+            Ranked by how many more drinks each one would let you make with what's already on your
+            shelf.
+          </p>
+          <div class="advice-columns">
+            <div>
+              <h4 class="advice-subhead">One more bottle</h4>
+              <ol id="advice-singles" class="advice-list"></ol>
+            </div>
+            <div>
+              <h4 class="advice-subhead">Or pick up a pair</h4>
+              <ol id="advice-pairs" class="advice-list"></ol>
+            </div>
+          </div>
+        </section>
       </section>
 
       <section id="view-creations" class="view" hidden aria-labelledby="creations-title">
@@ -369,7 +395,66 @@
           <div id="my-items" class="creation-list"></div>
         </section>
       </section>
+
+      <section id="view-party" class="view" hidden aria-labelledby="party-heading">
+        <div class="view-head">
+          <div>
+            <p class="eyebrow">HOSTING / PARTY PLANNER</p>
+            <h2 id="party-heading">Plan a party</h2>
+            <p class="view-intro">
+              Pick the drinks, set the guest count, and get one shopping list, batching
+              instructions, and a menu to print.
+            </p>
+          </div>
+          <div class="party-exports">
+            <button id="party-menu-pdf" class="primary-button">Save menu as PDF</button
+            ><button id="party-sheet-pdf">Save shopping list &amp; batch sheet</button>
+          </div>
+        </div>
+        <div class="bar-layout">
+          <section class="panel" aria-labelledby="plan-title">
+            <div class="panel-head">
+              <h3 id="plan-title">The plan</h3>
+              <button id="clear-party" class="danger-link">Start over</button>
+            </div>
+            <div class="party-fields">
+              <label class="party-name"
+                >Party name<input id="party-title" maxlength="80" placeholder="Friday night"
+              /></label>
+              <label>Guests<input id="party-guests" type="number" min="1" max="500" /></label>
+              <label
+                >Drinks each<input id="party-per-guest" type="number" min="1" max="10"
+              /></label>
+            </div>
+            <p class="party-target" id="party-target" role="status"></p>
+            <ul id="party-items" class="party-items"></ul>
+            <label class="bar-search"
+              >Add a drink<input
+                type="search"
+                id="party-search"
+                placeholder="Search the collection, or use “Add to party” on any recipe"
+            /></label>
+            <div id="party-results" class="ingredient-options"></div>
+          </section>
+          <section class="panel" aria-labelledby="list-title">
+            <div class="panel-head">
+              <h3 id="list-title">Shopping list</h3>
+              <span class="panel-note" id="list-summary"></span>
+            </div>
+            <div id="party-list"></div>
+          </section>
+        </div>
+        <section class="panel party-batches" aria-labelledby="batch-title">
+          <h3 id="batch-title">Batching</h3>
+          <p class="panel-help">
+            Mix ahead and keep it in the fridge. Bubbles go in each glass, never in the batch.
+            Measures use 1 oz ≈ 30 ml.
+          </p>
+          <div id="party-batches" class="batch-grid"></div>
+        </section>
+      </section>
     </main>
+    <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
     <footer>
       <span>THE DRINKER <b>/ AFTER HOURS</b></span>
       <p>
@@ -412,6 +497,22 @@
       </form>
       <p id="key-message" class="key-message" role="status" aria-live="polite"></p>
       <button id="remove-key" class="danger-link" hidden>Remove saved key</button>
+      <section class="data-settings" aria-labelledby="offline-title">
+        <h3 id="offline-title">Offline recipes &amp; photos</h3>
+        <p>
+          Imported recipes are saved on this computer, so they work without internet. Photos are
+          saved as you view them; download the rest to browse everything offline.
+        </p>
+        <p id="offline-recipes"></p>
+        <p id="offline-photos" role="status" aria-live="polite"></p>
+        <progress id="photo-progress" max="1" value="0" hidden></progress>
+        <div class="data-actions">
+          <button id="refresh-recipes">Update recipes now</button
+          ><button id="download-photos">Download all photos</button
+          ><button id="cancel-photos" hidden>Stop</button
+          ><button id="clear-photos" class="danger-link">Delete saved photos</button>
+        </div>
+      </section>
       <section class="data-settings" aria-labelledby="data-title">
         <h3 id="data-title">Your data</h3>
         <p>
@@ -433,6 +534,21 @@
         </div>
         <p id="data-message" class="data-message" role="status" aria-live="polite"></p>
         <button id="undo-restore" class="danger-link" hidden>Undo last restore</button>
+      </section>
+      <section class="data-settings" aria-labelledby="updates-title">
+        <h3 id="updates-title">Updates</h3>
+        <p id="update-status" role="status" aria-live="polite"></p>
+        <label class="check-row"
+          ><input type="checkbox" id="auto-update" /> Check for updates automatically</label
+        >
+        <p class="setting-help">
+          Checks GitHub for a new release when the app starts and every few hours. Updates download
+          in the background and install when you quit.
+        </p>
+        <div class="data-actions">
+          <button id="check-updates">Check now</button
+          ><button id="install-update" class="primary-button" hidden>Restart and update</button>
+        </div>
       </section>
     </dialog>
     <div id="toast" role="status" aria-live="polite"></div>
