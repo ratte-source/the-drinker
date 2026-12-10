@@ -159,6 +159,8 @@ function createWindow() {
     minWidth: 380,
     minHeight: 560,
     backgroundColor: '#090b13',
+    // Packaged builds take the icon from the .exe; this covers `npm start` in development.
+    ...(app.isPackaged ? {} : { icon: path.join(__dirname, '..', 'build', 'icon.ico') }),
     title: 'The Drinker',
     autoHideMenuBar: true,
     show: false,

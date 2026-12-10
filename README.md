@@ -8,7 +8,17 @@ front-end framework and no build step.
 
 See [PRODUCT_OUTLINE.md](PRODUCT_OUTLINE.md) for product direction and history.
 
-## Getting started
+## Download
+
+The Drinker is available for **Windows** (64-bit). Download `The-Drinker-Setup-<version>.exe`
+from the [latest release](https://github.com/ratte-source/the-drinker/releases/latest) and run
+it. Nothing else needs to be installed.
+
+The installer isn't code-signed yet, so Windows SmartScreen may say "Windows protected your
+PC". Choose **More info**, then **Run anyway**. After installing, add your own TheCocktailDB
+API key in **Settings** (see below).
+
+## Building from source
 
 Requires Node.js 20 or newer.
 
@@ -17,14 +27,29 @@ npm install
 npm start
 ```
 
-| Command          | What it does                                        |
-| ---------------- | --------------------------------------------------- |
-| `npm start`      | Run the app in development                          |
-| `npm test`       | Run the unit tests                                  |
-| `npm run check`  | Check formatting (Prettier) and JavaScript syntax   |
-| `npm run format` | Format everything with Prettier                     |
-| `npm run pack`   | Build an unpacked app in `dist/` (quick smoke test) |
-| `npm run dist`   | Build an installer for the current OS in `dist/`    |
+| Command          | What it does                                           |
+| ---------------- | ------------------------------------------------------ |
+| `npm start`      | Run the app in development                             |
+| `npm test`       | Run the unit tests                                     |
+| `npm run check`  | Check formatting (Prettier) and JavaScript syntax      |
+| `npm run format` | Format everything with Prettier                        |
+| `npm run pack`   | Build an unpacked Windows app in `dist/` (quick check) |
+| `npm run dist`   | Build the Windows installer in `dist/`                 |
+
+### Releasing a new version
+
+1. Update `"version"` in `package.json` (for example `0.5.0`) and commit it.
+2. Tag that commit and push the tag:
+   ```powershell
+   git tag v0.5.0
+   git push origin v0.5.0
+   ```
+3. The [Release workflow](.github/workflows/release.yml) checks that the tag matches
+   `package.json`, runs the checks and tests, builds the installer on Windows, and attaches it
+   to a **draft** release.
+4. Open the draft under **Releases** on GitHub, review the notes, and choose **Publish**.
+
+The app icon lives in `build/` (`icon.png` source, `icon.ico` with sizes from 16 to 256 px).
 
 ## Your TheCocktailDB API key
 

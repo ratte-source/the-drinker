@@ -1,0 +1,49 @@
+# Builds the Windows installer when a version tag (v1.2.3) is pushed, and attaches it to a
+# draft GitHub Release. Review the draft on GitHub, then publish it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Check the tag matches package.json
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run dist
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          files: dist/The-Drinker-Setup-*.exe
+          generate_release_notes: true
+          body: |
+            ## Download
+
+            **Windows:** download `The-Drinker-Setup-<version>.exe` below and run it. Nothing else needs to be installed.
+
+            The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Choose **More info**, then **Run anyway**.
+
+            After installing, open **Settings** in the app and add your own [TheCocktailDB API key](https://www.thecocktaildb.com/api.php) to import recipes and photos.
