@@ -21,9 +21,11 @@ jobs:
           cache: npm
 
       - name: Check the tag matches package.json
+        id: version
         shell: bash
         run: |
           version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
             exit 1
@@ -42,7 +44,7 @@ jobs:
           body: |
             ## Download
 
-            **Windows:** download `The-Drinker-Setup-<version>.exe` below and run it. Nothing else needs to be installed.
+            **Windows:** download `The-Drinker-Setup-${{ steps.version.outputs.version }}.exe` below and run it. Nothing else needs to be installed.
 
             The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Choose **More info**, then **Run anyway**.
 
