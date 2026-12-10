@@ -5,7 +5,17 @@ const VIEWS = ['drinks', 'bar', 'creations', 'party'];
 /** Shows one section. Keeps the address in step so the tab links and Back button work. */
 function showView(name, { scrollTo = null } = {}) {
   if (!VIEWS.includes(name)) name = 'drinks';
-  for (const view of VIEWS) $('#view-' + view).hidden = view !== name;
+  for (const view of VIEWS) {
+    const el = $('#view-' + view);
+    const show = view === name;
+    // Fade in only when the section actually changes, not on every re-route.
+    if (show && el.hidden) {
+      el.classList.remove('view-enter');
+      void el.offsetWidth;
+      el.classList.add('view-enter');
+    }
+    el.hidden = !show;
+  }
   document.querySelectorAll('[data-view]').forEach((tab) => {
     if (tab.dataset.view === name) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');

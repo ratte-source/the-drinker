@@ -82,6 +82,14 @@ function visibleDrinks() {
   hiddenCount = hidden.size;
   return showDuplicates ? drinks : drinks.filter((d) => !hidden.has(d.id));
 }
+// Drinks view paging. The page resets only when what's being listed changes.
+const PAGE_SIZES = ['20', '50', '100', 'all'];
+let perPage = PAGE_SIZES.includes(String(readStore('drinker-per-page', '20')))
+    ? String(readStore('drinker-per-page', '20'))
+    : '20',
+  page = 1,
+  listingKey = '',
+  lastResults = [];
 const startsWithDigit = (name) => /^\d/.test(name);
 /** Sorts drinks (already resolved to their preferred versions) for the Drinks view. */
 function sortDrinks(list) {

@@ -114,6 +114,11 @@ your shelf, filter by **Ready to mix** or **One ingredient away**. **Skip option
 ignores ingredients explicitly marked as garnish/optional, plus citrus peels, twists, slices
 and wedges.
 
+**Pages.** Drinks are shown 20 to a page, with page links and **Per page** (20, 50, 100 or
+All) below the cards. Your choice is remembered. Changing the search, filters or sort goes back
+to page 1; saving or rating a drink keeps your place. **Surprise me** picks from every match, not
+just the page on screen.
+
 **Sort** by **Best for your bar** (drinks you can make first, then the fewest missing), **Name**,
 **Your ratings** or **Most made**. Sorting is worked out on your computer from your shelf and
 tasting log; TheCocktailDB's free key has no popularity data.
@@ -207,7 +212,7 @@ the recipe into an editor for ingredients, amounts, glassware, method and instru
 version marked preferred drives the cards, search, spirit filters, bar matching and mixing
 mode. The original recipe is always one click away and never changes.
 
-**Look and feel.** A dark neon theme with an optional ambient animation (**Neon on/off**).
+**Look and feel.** A dark neon theme with an optional ambient animation (**Neon on/off**). Sections and pages fade in as you switch.
 Animations stay off when the OS asks for reduced motion. Press **/** to jump to search.
 
 ## Where your data lives

@@ -31,6 +31,22 @@ function render() {
             : availabilityOf(d).missing.length === 1)),
     );
   const sorted = sortDrinks(list);
+  lastResults = sorted;
+  const key = [
+    query,
+    base,
+    collectionMode,
+    availabilityMode,
+    sortMode,
+    perPage,
+    showDuplicates,
+  ].join('|');
+  if (key !== listingKey) page = 1;
+  listingKey = key;
+  const size = perPage === 'all' ? Math.max(sorted.length, 1) : Number(perPage);
+  const pages = Math.max(1, Math.ceil(sorted.length / size));
+  page = Math.min(Math.max(1, page), pages);
+  const shown = sorted.slice((page - 1) * size, page * size);
   $('#count').textContent = list.length;
   // Count only saved drinks in the current catalog; IDs are kept in case a drink returns.
   $('#saved-count').textContent = drinks.filter((d) => saved.has(d.id)).length;
@@ -50,7 +66,8 @@ function render() {
   });
   $('#result-label').textContent =
     `${list.length} ${list.length === 1 ? 'drink' : 'drinks'} · ${availabilityMode === 'ready' ? 'Ready from your bar' : availabilityMode === 'one' ? 'One ingredient away' : 'Explore the collection'}`;
-  $('#cards').innerHTML = sorted.map(cardHtml).join('');
+  $('#cards').innerHTML = shown.map(cardHtml).join('');
+  renderPager(sorted.length, pages, size);
   $('#toggle-duplicates').hidden = !hiddenCount;
   $('#toggle-duplicates').textContent = showDuplicates
     ? `Hide ${plural(hiddenCount, 'duplicate')}`
@@ -156,12 +173,77 @@ $('#ambient-toggle').addEventListener('click', () => {
 });
 
 $('#surprise').addEventListener('click', () => {
-  const options = [...document.querySelectorAll('#cards [data-open]')];
-  if (!options.length) {
+  // Picks from everything that matches, not just the page on screen.
+  if (!lastResults.length) {
     showToast('No recipes in this mix. Clear a filter and try again.');
     return;
   }
-  openRecipe(options[Math.floor(Math.random() * options.length)].dataset.open);
+  openRecipe(lastResults[Math.floor(Math.random() * lastResults.length)].id);
+});
+
+// Paging
+/** Page numbers to show: first, last, and two either side of the current one, with gaps. */
+function pageList(current, total) {
+  const keep = new Set([1, total]);
+  for (let n = current - 2; n <= current + 2; n++) if (n > 1 && n < total) keep.add(n);
+  const list = [];
+  let prev = 0;
+  for (const n of [...keep].sort((a, b) => a - b)) {
+    if (n - prev > 1) list.push(null);
+    list.push(n);
+    prev = n;
+  }
+  return list;
+}
+function renderPager(total, pages, size) {
+  const first = total ? (page - 1) * size + 1 : 0;
+  const last = Math.min(total, page * size);
+  $('#page-range').textContent = total
+    ? pages > 1
+      ? `Showing ${first}–${last} of ${total}`
+      : `Showing all ${total}`
+    : '';
+  $('#per-page').value = perPage;
+  $('#pager').hidden = !total;
+  const nav = $('#page-links');
+  nav.hidden = pages < 2;
+  if (pages < 2) {
+    nav.innerHTML = '';
+    return;
+  }
+  nav.innerHTML =
+    `<button data-page="${page - 1}" ${page === 1 ? 'disabled' : ''} aria-label="Previous page">‹ Prev</button>` +
+    pageList(page, pages)
+      .map((n) =>
+        n === null
+          ? '<span class="page-gap" aria-hidden="true">…</span>'
+          : `<button data-page="${n}" ${n === page ? 'aria-current="page" class="current"' : ''} aria-label="Page ${n}">${n}</button>`,
+      )
+      .join('') +
+    `<button data-page="${page + 1}" ${page === pages ? 'disabled' : ''} aria-label="Next page">Next ›</button>`;
+}
+function goToPage(n) {
+  page = n;
+  render();
+  const cards = $('#cards');
+  cards.classList.remove('page-enter');
+  void cards.offsetWidth;
+  cards.classList.add('page-enter');
+  $('.results-line').scrollIntoView({
+    behavior: motionPreference.matches ? 'instant' : 'smooth',
+    block: 'start',
+  });
+}
+$('#page-links').addEventListener('click', (e) => {
+  const button = e.target.closest('[data-page]');
+  if (!button || button.disabled) return;
+  goToPage(Number(button.dataset.page));
+  $('#page-links .current')?.focus({ preventScroll: true });
+});
+$('#per-page').addEventListener('change', (e) => {
+  perPage = e.target.value;
+  store('drinker-per-page', perPage);
+  render();
 });
 document.addEventListener('keydown', (e) => {
   if (

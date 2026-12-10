@@ -270,6 +270,19 @@
             >
           </div>
           <div id="cards" class="cards"></div>
+          <div id="pager" class="pager" hidden>
+            <span id="page-range" class="page-range" role="status" aria-live="polite"></span>
+            <nav id="page-links" class="page-links" aria-label="Pages"></nav>
+            <label class="per-page"
+              >Per page
+              <select id="per-page">
+                <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="all">All</option>
+              </select></label
+            >
+          </div>
           <div id="empty" hidden>
             <span class="empty-symbol" aria-hidden="true">⌕</span>
             <h3>A little outside the mix.</h3>
