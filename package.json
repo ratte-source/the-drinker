@@ -4,6 +4,12 @@
   "version": "0.3.0",
   "private": true,
   "description": "A desktop cocktail handbook: discover recipes, mix from your own bar, and keep personal versions.",
+  "license": "MIT",
+  "author": "ratte-source",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ratte-source/the-drinker.git"
+  },
   "main": "electron/main.cjs",
   "engines": {
     "node": ">=20"

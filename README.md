@@ -125,3 +125,8 @@ test/                  node:test unit tests
 - A Content-Security-Policy allows scripts only from the app and images only from the app and
   TheCocktailDB.
 - External links open in your default browser; the window can't navigate away from the app.
+
+## License
+
+[MIT](LICENSE). Recipes and photos belong to TheCocktailDB and its contributors and are not
+covered by this license.
