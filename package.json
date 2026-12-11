@@ -1,7 +1,7 @@
 {
   "name": "the-drinker",
   "productName": "The Drinker",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "A desktop cocktail handbook: discover recipes, mix from your own bar, and keep personal versions.",
   "license": "MIT",
