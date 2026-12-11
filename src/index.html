@@ -20,6 +20,7 @@
     <script defer src="backup.js"></script>
     <script defer src="starters.js"></script>
     <script defer src="core.js"></script>
+    <script defer src="side-panels.js"></script>
     <script defer src="catalog-load.js"></script>
     <script defer src="collection.js"></script>
     <script defer src="home-view.js"></script>
@@ -98,72 +99,106 @@
               ><button id="mine">Mine <span id="mine-count">0</span></button>
             </div>
           </div>
-          <div class="control-deck">
-            <div class="toolbar">
-              <label class="unit-label"
-                >Units
-                <select id="units">
-                  <option value="oz">oz</option>
-                  <option value="ml">ml</option>
-                </select></label
-              ><label class="unit-label"
-                >Sort
-                <select id="sort">
-                  <option value="best">Best for your bar</option>
-                  <option value="name">Name A–Z</option>
-                  <option value="rating">Your ratings</option>
-                  <option value="made">Most made</option>
-                </select></label
-              ><a class="bar-link" href="#bar">My bar <span id="bar-count">0</span> ↗</a>
+          <div class="collection-layout" id="collection-layout">
+            <aside id="filters-panel" class="side-panel" aria-label="Filters">
+              <div class="side-panel-inner">
+                <div class="side-head">
+                  <h3>Filters</h3>
+                  <button class="side-close" data-toggle-filters aria-label="Close filters">
+                    ×
+                  </button>
+                </div>
+                <div class="side-group">
+                  <label class="side-field"
+                    >Sort
+                    <select id="sort">
+                      <option value="best">Best for your bar</option>
+                      <option value="name">Name A–Z</option>
+                      <option value="rating">Your ratings</option>
+                      <option value="made">Most made</option>
+                    </select></label
+                  >
+                </div>
+                <div class="side-group">
+                  <label class="side-field"
+                    >On the menu
+                    <select id="availability">
+                      <option value="all">Every possibility</option>
+                      <option value="ready">Ready to mix</option>
+                      <option value="one">One ingredient away</option>
+                    </select></label
+                  >
+                  <label class="side-check"
+                    ><input type="checkbox" id="ignore-garnishes" checked /> Skip optional
+                    garnishes</label
+                  >
+                  <label class="side-check"
+                    ><input type="checkbox" id="allow-swaps" checked /> Allow close swaps</label
+                  >
+                  <p class="side-note">
+                    Fresh juice still counts.
+                    <a href="#bar">My bar <span id="bar-count">0</span> ↗</a>
+                  </p>
+                </div>
+                <div class="side-group">
+                  <p class="side-label">Spirit</p>
+                  <div class="filters" id="filters" aria-label="Filter by base spirit"></div>
+                </div>
+                <div class="side-group">
+                  <label class="side-field"
+                    >Measures
+                    <select id="units">
+                      <option value="oz">oz</option>
+                      <option value="ml">ml</option>
+                    </select></label
+                  >
+                </div>
+                <button id="reset" class="side-reset">Clear filters ↺</button>
+              </div>
+            </aside>
+            <div class="collection-main">
+              <div class="catalog-status">
+                <span class="status-dot" aria-hidden="true"></span
+                ><span id="catalog-status" role="status" aria-live="polite"
+                  >Bringing the recipe collection online…</span
+                ><button id="retry-catalog" hidden>Reconnect</button
+                ><button id="connect-catalog" hidden>Add API key</button>
+              </div>
+              <div class="results-line">
+                <button
+                  id="toggle-filters"
+                  class="filters-toggle"
+                  data-toggle-filters
+                  aria-controls="filters-panel"
+                >
+                  <span aria-hidden="true">☰</span> Filters
+                  <span id="filter-count" class="filter-count" hidden></span>
+                </button>
+                <span id="result-label">A world of flavor. Find your frequency.</span
+                ><span class="results-actions"
+                  ><button id="toggle-duplicates" class="link-button" hidden></button
+                ></span>
+              </div>
+              <div id="cards" class="cards"></div>
+              <div id="pager" class="pager" hidden>
+                <span id="page-range" class="page-range" role="status" aria-live="polite"></span>
+                <nav id="page-links" class="page-links" aria-label="Pages"></nav>
+                <label class="per-page"
+                  >Per page
+                  <select id="per-page">
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                    <option value="all">All</option>
+                  </select></label
+                >
+              </div>
+              <div id="empty" hidden>
+                <span class="empty-symbol" aria-hidden="true">⌕</span>
+                <h3>A little outside the mix.</h3>
+                <p>Try a different ingredient or clear your filters to explore again.</p>
+              </div>
             </div>
-            <div class="availability-controls">
-              <label
-                >On the menu
-                <select id="availability">
-                  <option value="all">Every possibility</option>
-                  <option value="ready">Ready to mix</option>
-                  <option value="one">One ingredient away</option>
-                </select></label
-              ><label
-                ><input type="checkbox" id="ignore-garnishes" checked /> Skip optional
-                garnishes</label
-              ><label><input type="checkbox" id="allow-swaps" checked /> Allow close swaps</label
-              ><span>Fresh juice still counts.</span>
-            </div>
-            <div class="filters" id="filters" aria-label="Filter by base spirit"></div>
-          </div>
-          <div class="catalog-status">
-            <span class="status-dot" aria-hidden="true"></span
-            ><span id="catalog-status" role="status" aria-live="polite"
-              >Bringing the recipe collection online…</span
-            ><button id="retry-catalog" hidden>Reconnect</button
-            ><button id="connect-catalog" hidden>Add API key</button>
-          </div>
-          <div class="results-line">
-            <span id="result-label">A world of flavor. Find your frequency.</span
-            ><span class="results-actions"
-              ><button id="toggle-duplicates" class="link-button" hidden></button
-              ><button id="reset">Clear filters ↺</button></span
-            >
-          </div>
-          <div id="cards" class="cards"></div>
-          <div id="pager" class="pager" hidden>
-            <span id="page-range" class="page-range" role="status" aria-live="polite"></span>
-            <nav id="page-links" class="page-links" aria-label="Pages"></nav>
-            <label class="per-page"
-              >Per page
-              <select id="per-page">
-                <option value="20">20</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-                <option value="all">All</option>
-              </select></label
-            >
-          </div>
-          <div id="empty" hidden>
-            <span class="empty-symbol" aria-hidden="true">⌕</span>
-            <h3>A little outside the mix.</h3>
-            <p>Try a different ingredient or clear your filters to explore again.</p>
           </div>
         </section>
       </div>
@@ -188,13 +223,16 @@
             <strong id="stat-one">0</strong><span>one ingredient away ↗</span>
           </button>
         </div>
-        <div class="bar-layout">
-          <section class="panel" aria-labelledby="shelf-title">
+        <div class="bar-workspace" id="bar-workspace">
+          <section class="panel shelf-panel" aria-labelledby="shelf-title">
             <div class="panel-head">
               <h3 id="shelf-title">On your shelf</h3>
-              <div>
+              <div class="shelf-actions">
                 <button id="clear-pantry" class="danger-link">Clear shelf</button
-                ><button id="undo-clear-pantry" hidden>Undo clear</button>
+                ><button id="undo-clear-pantry" hidden>Undo clear</button
+                ><button class="add-toggle" data-toggle-add aria-controls="add-panel">
+                  <span aria-hidden="true">＋</span> Add to your bar
+                </button>
               </div>
             </div>
             <p class="panel-help">
@@ -261,52 +299,59 @@
             </form>
             <span id="bar-storage" role="status"></span>
           </section>
-          <section class="panel" aria-labelledby="add-title">
-            <h3 id="add-title">Add to your bar</h3>
-            <label class="bar-search"
-              >Find an ingredient<input
-                type="search"
-                id="bar-search"
-                placeholder="Bourbon, fresh lime, a little syrup…"
-            /></label>
-            <p class="options-heading" id="ingredient-heading"></p>
-            <div id="ingredient-options" class="ingredient-options"></div>
-            <p id="bar-no-results" class="bar-no-results" hidden></p>
-            <details class="custom-item" id="custom-item-details">
-              <summary>Add your own item</summary>
-              <form id="custom-item-form">
-                <label
-                  >Name<input
-                    id="custom-item-name"
-                    maxlength="60"
-                    required
-                    placeholder="e.g. Rittenhouse rye"
-                /></label>
-                <div class="version-fields">
-                  <label>Shelf<select id="custom-item-category"></select></label>
+          <aside id="add-panel" class="side-panel side-right" aria-labelledby="add-title">
+            <div class="side-panel-inner panel">
+              <div class="side-head">
+                <h3 id="add-title">Add to your bar</h3>
+                <button class="side-close" data-toggle-add aria-label="Close Add to your bar">
+                  ×
+                </button>
+              </div>
+              <label class="bar-search"
+                >Find an ingredient<input
+                  type="search"
+                  id="bar-search"
+                  placeholder="Bourbon, fresh lime, a little syrup…"
+              /></label>
+              <p class="options-heading" id="ingredient-heading"></p>
+              <div id="ingredient-options" class="ingredient-options"></div>
+              <p id="bar-no-results" class="bar-no-results" hidden></p>
+              <details class="custom-item" id="custom-item-details">
+                <summary>Add your own item</summary>
+                <form id="custom-item-form">
                   <label
-                    >Counts as <small>Optional</small
-                    ><input
-                      id="custom-item-counts"
-                      list="known-ingredients"
-                      maxlength="120"
-                      placeholder="e.g. Rye whiskey"
+                    >Name<input
+                      id="custom-item-name"
+                      maxlength="60"
+                      required
+                      placeholder="e.g. Rittenhouse rye"
                   /></label>
-                </div>
-                <datalist id="known-ingredients"></datalist>
-                <p class="editor-help">
-                  “Counts as” lets your item satisfy recipes that call for that ingredient, so
-                  Rittenhouse can count as rye whiskey (and so as whiskey).
-                </p>
-                <div class="notebook-actions">
-                  <button id="custom-item-submit" class="primary-button" type="submit">
-                    Add to my bar</button
-                  ><button id="cancel-item-edit" type="button" hidden>Cancel</button>
-                </div>
-                <p id="custom-item-message" class="notebook-status" role="status"></p>
-              </form>
-            </details>
-          </section>
+                  <div class="version-fields">
+                    <label>Shelf<select id="custom-item-category"></select></label>
+                    <label
+                      >Counts as <small>Optional</small
+                      ><input
+                        id="custom-item-counts"
+                        list="known-ingredients"
+                        maxlength="120"
+                        placeholder="e.g. Rye whiskey"
+                    /></label>
+                  </div>
+                  <datalist id="known-ingredients"></datalist>
+                  <p class="editor-help">
+                    “Counts as” lets your item satisfy recipes that call for that ingredient, so
+                    Rittenhouse can count as rye whiskey (and so as whiskey).
+                  </p>
+                  <div class="notebook-actions">
+                    <button id="custom-item-submit" class="primary-button" type="submit">
+                      Add to my bar</button
+                    ><button id="cancel-item-edit" type="button" hidden>Cancel</button>
+                  </div>
+                  <p id="custom-item-message" class="notebook-status" role="status"></p>
+                </form>
+              </details>
+            </div>
+          </aside>
         </div>
         <section class="panel advisor" aria-labelledby="advisor-title">
           <div class="panel-head">
@@ -389,49 +434,57 @@
             ><button id="party-sheet-pdf">Save shopping list &amp; batch sheet</button>
           </div>
         </div>
-        <div class="bar-layout">
-          <section class="panel" aria-labelledby="plan-title">
+        <div class="party-stack">
+          <section class="panel plan-panel" aria-labelledby="plan-title">
             <div class="panel-head">
               <h3 id="plan-title">The plan</h3>
               <button id="clear-party" class="danger-link">Start over</button>
             </div>
-            <div class="party-fields">
-              <label class="party-name"
-                >Party name<input id="party-title" maxlength="80" placeholder="Friday night"
-              /></label>
-              <label>Guests<input id="party-guests" type="number" min="1" max="500" /></label>
-              <label
-                >Drinks each<input id="party-per-guest" type="number" min="1" max="10"
-              /></label>
+            <div class="plan-columns">
+              <div class="plan-setup">
+                <div class="party-fields">
+                  <label class="party-name"
+                    >Party name<input id="party-title" maxlength="80" placeholder="Friday night"
+                  /></label>
+                  <label>Guests<input id="party-guests" type="number" min="1" max="500" /></label>
+                  <label
+                    >Drinks each<input id="party-per-guest" type="number" min="1" max="10"
+                  /></label>
+                </div>
+                <p class="party-target" id="party-target" role="status"></p>
+                <label class="bar-search"
+                  >Add a drink<input
+                    type="search"
+                    id="party-search"
+                    placeholder="Search the collection, or use “Add to party” on any recipe"
+                /></label>
+                <div id="party-results" class="ingredient-options"></div>
+              </div>
+              <div class="plan-drinks">
+                <h4 class="advice-subhead">On the menu</h4>
+                <ul id="party-items" class="party-items"></ul>
+              </div>
             </div>
-            <p class="party-target" id="party-target" role="status"></p>
-            <ul id="party-items" class="party-items"></ul>
-            <label class="bar-search"
-              >Add a drink<input
-                type="search"
-                id="party-search"
-                placeholder="Search the collection, or use “Add to party” on any recipe"
-            /></label>
-            <div id="party-results" class="ingredient-options"></div>
           </section>
-          <section class="panel" aria-labelledby="list-title">
+          <section class="panel list-panel" aria-labelledby="list-title">
             <div class="panel-head">
               <h3 id="list-title">Shopping list</h3>
               <span class="panel-note" id="list-summary"></span>
             </div>
             <div id="party-list"></div>
           </section>
+          <section class="panel party-batches" aria-labelledby="batch-title">
+            <h3 id="batch-title">Batching</h3>
+            <p class="panel-help">
+              Mix ahead and keep it in the fridge. Bubbles go in each glass, never in the batch.
+              Measures use 1 oz ≈ 30 ml.
+            </p>
+            <div id="party-batches" class="batch-grid"></div>
+          </section>
         </div>
-        <section class="panel party-batches" aria-labelledby="batch-title">
-          <h3 id="batch-title">Batching</h3>
-          <p class="panel-help">
-            Mix ahead and keep it in the fridge. Bubbles go in each glass, never in the batch.
-            Measures use 1 oz ≈ 30 ml.
-          </p>
-          <div id="party-batches" class="batch-grid"></div>
-        </section>
       </section>
     </main>
+    <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
     <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
     <footer>
       <span>THE DRINKER <b>/ AFTER HOURS</b></span>

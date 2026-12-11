@@ -5,6 +5,7 @@ const VIEWS = ['drinks', 'bar', 'creations', 'party'];
 /** Shows one section. Keeps the address in step so the tab links and Back button work. */
 function showView(name, { scrollTo = null } = {}) {
   if (!VIEWS.includes(name)) name = 'drinks';
+  closeDrawers();
   for (const view of VIEWS) {
     const el = $('#view-' + view);
     const show = view === name;
@@ -35,6 +36,24 @@ function routeFromHash() {
 }
 window.addEventListener('hashchange', routeFromHash);
 
+sidePanel({
+  layout: '#collection-layout',
+  panel: '#filters-panel',
+  toggles: '[data-toggle-filters]',
+  key: 'drinker-filters-open',
+  defaultOpen: () => true,
+});
+const addPanel = sidePanel({
+  layout: '#bar-workspace',
+  panel: '#add-panel',
+  toggles: '[data-toggle-add]',
+  key: 'drinker-add-open',
+  // Open the first time, while there's nothing on the shelf yet.
+  defaultOpen: () => pantry.size === 0,
+});
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-open-add]')) addPanel.set(true, { focus: true });
+});
 initializeNotebook();
 initializeMixing();
 initializeBarView();

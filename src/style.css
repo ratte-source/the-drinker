@@ -265,16 +265,6 @@ h2 span {
   font-size: 10px;
   margin-left: 5px;
 }
-.control-deck {
-  padding: 20px;
-  border: 1px solid var(--line);
-  background: linear-gradient(120deg, #141b26, #10141f);
-  border-radius: 8px;
-}
-.toolbar {
-  display: flex;
-  gap: 10px;
-}
 .search {
   display: flex;
   align-items: center;
@@ -313,49 +303,12 @@ h2 span {
   color: #8895a8;
   font-size: 11px;
 }
-.toolbar button,
-.unit-label {
-  border: 1px solid #364151;
-  background: #19212d;
-  border-radius: 4px;
-  padding: 12px 15px;
-  font-size: 12px;
-}
-.unit-label {
-  display: flex;
-  align-items: center;
-  color: var(--muted);
-}
-.unit-label select {
-  border: 0;
-  background: transparent;
-  margin-left: 10px;
-}
-.availability-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 22px;
-  margin: 18px 0;
-  font-size: 11px;
-  color: var(--muted);
-}
-.availability-controls label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.availability-controls select,
 .mix-controls select {
   background: #0d131e;
   border: 1px solid var(--line);
   padding: 9px;
   border-radius: 4px;
   color: var(--ink);
-}
-.availability-controls > span {
-  font-size: 10px;
-  color: #a1aec0;
 }
 .filters {
   display: flex;
@@ -1089,14 +1042,8 @@ input[type='checkbox'] {
   .view-switch button {
     padding: 10px 12px;
   }
-  .toolbar {
-    flex-wrap: wrap;
-  }
   .search {
     flex-basis: 100%;
-  }
-  .availability-controls {
-    gap: 13px;
   }
   .mix-columns {
     grid-template-columns: 1fr;
@@ -1155,24 +1102,11 @@ input[type='checkbox'] {
   .view-switch button {
     flex: 1;
   }
-  .control-deck {
-    padding: 14px;
-  }
-  .toolbar button,
-  .unit-label {
-    flex: 1;
-    padding: 12px;
-  }
   .search {
     padding: 0 10px;
   }
   .search kbd {
     display: none;
-  }
-  .availability-controls {
-    flex-direction: column;
-    align-items: start;
-    margin: 16px 0;
   }
   .filters {
     gap: 6px;
@@ -1445,24 +1379,6 @@ input[type='checkbox'] {
   font-size: 10px;
   margin-left: 5px;
 }
-.bar-link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-  border: 1px solid #364151;
-  background: #19212d;
-  border-radius: 4px;
-  padding: 12px 15px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.bar-link:hover {
-  border-color: var(--accent);
-}
-.bar-link span {
-  color: var(--accent);
-}
 
 /* ---------- My bar ---------- */
 .bar-stats {
@@ -1494,13 +1410,6 @@ input[type='checkbox'] {
 }
 button.stat:hover {
   border-color: #5c9f9b;
-}
-.bar-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 22px;
-  align-items: start;
-  margin-bottom: 70px;
 }
 .panel {
   padding: 22px;
@@ -1732,9 +1641,6 @@ button.stat:hover {
     width: 100%;
     justify-content: center;
   }
-  .bar-layout {
-    grid-template-columns: 1fr;
-  }
 }
 @media (max-width: 560px) {
   .topbar header {
@@ -1759,9 +1665,6 @@ button.stat:hover {
   .creation-row {
     flex-direction: column;
     align-items: flex-start;
-  }
-  .toolbar {
-    flex-wrap: wrap;
   }
 }
 
@@ -2777,4 +2680,349 @@ body.barside .mix-columns {
 }
 .home-rows {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- Side panels (Drinks filters, Add to your bar) ---------- */
+.collection-layout,
+.bar-workspace {
+  display: grid;
+  align-items: start;
+  column-gap: 0;
+  transition:
+    grid-template-columns 0.38s cubic-bezier(0.2, 0.7, 0.2, 1),
+    column-gap 0.38s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.collection-layout {
+  grid-template-columns: 0px minmax(0, 1fr);
+  margin-top: 20px;
+}
+.collection-layout.open {
+  grid-template-columns: 272px minmax(0, 1fr);
+  column-gap: 28px;
+}
+.bar-workspace {
+  grid-template-columns: minmax(0, 1fr) 0px;
+  margin-bottom: 40px;
+}
+.bar-workspace.open {
+  grid-template-columns: minmax(0, 1fr) 370px;
+  column-gap: 22px;
+}
+.side-panel {
+  position: sticky;
+  top: 100px;
+  min-width: 0;
+  max-height: calc(100vh - 120px);
+  overflow: hidden;
+}
+.side-panel-inner {
+  width: 272px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #2b3747 transparent;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(160deg, #141b26, #0f141e);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-18px);
+  transition:
+    opacity 0.22s,
+    transform 0.38s cubic-bezier(0.2, 0.7, 0.2, 1),
+    visibility 0s 0.38s;
+}
+.side-right .side-panel-inner {
+  width: 370px;
+  transform: translateX(18px);
+}
+.open > .side-panel .side-panel-inner {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.3s 0.08s,
+    transform 0.38s cubic-bezier(0.2, 0.7, 0.2, 1),
+    visibility 0s;
+}
+.side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.side-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.side-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: #101824;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+}
+.side-close:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.side-group {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid #1d2633;
+}
+.side-field {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.side-field select {
+  width: 100%;
+  background: #0a1019;
+  border: 1px solid #303b4b;
+  border-radius: 4px;
+  color: var(--ink);
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 13px;
+}
+.side-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.side-check input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.side-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.side-note a {
+  color: var(--accent);
+}
+.side-label {
+  margin: 0;
+  font:
+    10px Consolas,
+    monospace;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.side-reset {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #101824;
+  color: var(--muted);
+}
+.side-reset:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.results-line .filters-toggle,
+.add-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #101824;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.results-line .filters-toggle[aria-expanded='true'],
+.add-toggle[aria-expanded='true'] {
+  border-color: var(--accent);
+  background: #173430;
+  color: var(--accent);
+}
+.filter-count {
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #06201c;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.results-line {
+  gap: 14px;
+}
+.collection-main .cards {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: #03060bb3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+/* ---------- My bar: the shelf as the centerpiece ---------- */
+.shelf-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.shelf-panel #bar-owned {
+  display: block;
+  columns: 250px;
+  column-gap: 30px;
+}
+.shelf-panel .shelf-group {
+  break-inside: avoid;
+  margin-bottom: 20px;
+}
+.shelf-empty {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 18px 0 6px;
+}
+.shelf-empty p {
+  margin: 0;
+}
+.side-right .side-panel-inner .bar-search {
+  margin-top: 0;
+}
+
+/* ---------- Party: plan, shopping list and batching stacked ---------- */
+.party-stack {
+  display: grid;
+  gap: 22px;
+  margin-bottom: 70px;
+}
+.plan-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 30px;
+  margin-top: 16px;
+}
+.plan-drinks .party-items {
+  margin-top: 0;
+}
+.list-panel #party-list {
+  display: block;
+  columns: 300px;
+  column-gap: 34px;
+}
+.list-panel .shelf-group {
+  break-inside: avoid;
+  margin-bottom: 20px;
+}
+.list-panel #party-list > p {
+  column-span: all;
+  margin: 0 0 16px;
+}
+.list-panel #party-list > p:last-child {
+  margin: 4px 0 0;
+}
+.party-batches {
+  margin: 0;
+}
+
+/* Narrow windows: side panels become drawers over the page. */
+@media (max-width: 900px) {
+  .collection-layout,
+  .collection-layout.open {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+  .bar-workspace,
+  .bar-workspace.open {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+  .side-panel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    width: min(340px, 88vw);
+    max-height: none;
+    visibility: hidden;
+    transform: translateX(-105%);
+    transition:
+      transform 0.36s cubic-bezier(0.2, 0.7, 0.2, 1),
+      visibility 0s 0.36s;
+  }
+  .side-panel.side-right {
+    left: auto;
+    right: 0;
+    width: min(380px, 92vw);
+    transform: translateX(105%);
+  }
+  .open > .side-panel {
+    visibility: visible;
+    transform: none;
+    transition:
+      transform 0.36s cubic-bezier(0.2, 0.7, 0.2, 1),
+      visibility 0s;
+  }
+  .side-panel-inner,
+  .side-right .side-panel-inner,
+  .open > .side-panel .side-panel-inner {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    opacity: 1;
+    visibility: inherit;
+    transform: none;
+    transition: none;
+  }
+  body.drawer-open .drawer-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .plan-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shelf-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+.results-line #result-label {
+  margin-right: auto;
+}
+/* A closed side panel keeps its height only until the close animation ends, so it never props
+   the row open. */
+@media (min-width: 901px) {
+  .collection-layout:not(.open) > .side-panel,
+  .bar-workspace:not(.open) > .side-panel {
+    max-height: 0;
+    transition: max-height 0s 0.38s;
+  }
+}
+/* The side panel scrolls as a whole; lists inside it don't need their own scroll. */
+.side-panel .ingredient-options {
+  max-height: none;
+  overflow: visible;
 }

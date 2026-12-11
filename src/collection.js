@@ -68,6 +68,9 @@ function render() {
     `${list.length} ${list.length === 1 ? 'drink' : 'drinks'} · ${availabilityMode === 'ready' ? 'Ready from your bar' : availabilityMode === 'one' ? 'One ingredient away' : 'Explore the collection'}`;
   $('#cards').innerHTML = shown.map(cardHtml).join('');
   renderPager(sorted.length, pages, size);
+  const active = (base !== 'All spirits') + (availabilityMode !== 'all');
+  $('#filter-count').textContent = active;
+  $('#filter-count').hidden = !active;
   $('#toggle-duplicates').hidden = !hiddenCount;
   $('#toggle-duplicates').textContent = showDuplicates
     ? `Hide ${plural(hiddenCount, 'duplicate')}`

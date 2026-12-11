@@ -142,7 +142,7 @@ function renderBar() {
             `<div class="shelf-group"><h4>${escapeHtml(category)} <span>${keys.length}</span></h4><div class="chips">${keys.map(shelfChip).join('')}</div></div>`,
         )
         .join('')
-    : '<p class="shelf-empty">Your shelf is empty. Add what you have from the list on the right, or add your own item.</p>';
+    : '<div class="shelf-empty"><p>Your shelf is empty. Tick off the bottles and mixers you have, and the app works out what you can make.</p><button class="primary-button" data-open-add>＋ Add to your bar</button></div>';
 
   const status = visibleDrinks().map(preferredDrink).map(availabilityOf);
   $('#stat-stocked').textContent = pantry.size;
@@ -396,7 +396,7 @@ function initializeBarView() {
     if (!chip) return;
     if (detailsKey === chip.dataset.remove) closeBottleDetails();
     changePantry(() => pantry.delete(chip.dataset.remove));
-    $('#bar-search').focus({ preventScroll: true });
+    if (!$('#add-panel').inert) $('#bar-search').focus({ preventScroll: true });
   });
   $('#bottle-currency').innerHTML = CURRENCIES.map((c) => `<option>${c}</option>`).join('');
   $('#bottle-form').addEventListener('submit', saveBottleDetails);

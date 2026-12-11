@@ -114,8 +114,11 @@ and **Your favorites** (saved, or rated 4 stars or more), best-rated first. **Se
 the full list with that filter on. With an empty shelf, it points you to My bar. While you
 search, the rows step aside for the results.
 
-Below that is the full recipe collection. Search by name, spirit or ingredient, filter by
-spirit, and switch between **Discover**, **Saved** and **Mine** (your own drinks). With items on
+Below that is the full recipe collection. Search by name, spirit or ingredient, and switch
+between **Discover**, **Saved** and **Mine** (your own drinks). **Filters** opens a sidebar beside
+the results with sort, availability, spirit and measures; the button shows how many filters are
+on, and the sidebar remembers whether you left it open. In a narrow window it slides over the
+page instead (Escape or a tap outside closes it). With items on
 your shelf, filter by **Ready to mix** or **One ingredient away**. **Skip optional garnishes**
 ignores ingredients explicitly marked as garnish/optional, plus citrus peels, twists, slices
 and wedges.
@@ -147,7 +150,8 @@ serving from your bottles**, and the party list shows a total.
 
 **My bar.** Your shelf, grouped into spirits, liqueurs & wine, bitters, mixers & juices, fresh &
 garnish, and other. Counts at the top show what you can make now and what's one ingredient
-away; select one to see those drinks. Search to add ingredients, or browse the most-used ones.
+away; select one to see those drinks. **Add to your bar** opens a sidebar to search for
+ingredients or browse the most-used ones; it starts open while your shelf is empty.
 A conservative alias list treats names like light/white rum and sugar/simple syrup as the
 same. Specific bottles satisfy general ones (bourbon counts as whiskey) but not the reverse.
 Ice and water are always assumed. **Clear shelf** can be undone until you next change the
@@ -186,7 +190,9 @@ It is shrunk to 1000 px and kept in the app's data folder, and replaces the draw
 card and recipe.
 
 **Party.** Add drinks from the planner's search or with **Add to party** on any recipe, set the
-guests and drinks each, and adjust servings (or **Split evenly**). The planner gives you:
+guests and drinks each, and adjust servings (or **Split evenly**). The plan, shopping list and
+batching are stacked full width, and the shopping list flows into more columns as it grows. The
+planner gives you:
 
 - **A shopping list** that adds up every ingredient across the drinks, grouped by shelf, marks
   what's already on your shelf, and estimates 750 ml bottles for spirits and liqueurs.
@@ -292,6 +298,7 @@ src/
   Page scripts share one scope and load in the order index.html lists them:
   starters.js          Built-in starter recipes
   core.js              Shared state, storage helpers, sorting and duplicate hiding
+  side-panels.js       Collapsible sidebars that become drawers in narrow windows
   catalog-load.js      Loading recipes from the main process
   collection.js        Drinks view: cards, filters, search, sort, paging
   home-view.js         The top of Drinks: ready tonight, one away, favorites
