@@ -26,6 +26,10 @@
   --mine-soft: #2a1d33;
   --mine-line: #6b4a7d;
   --glow: #17233277;
+  --art-bg: var(--surface-2);
+  --on-photo: color-mix(in srgb, var(--surface-1) 85%, transparent);
+  --scrim: color-mix(in srgb, var(--bg) 81%, transparent);
+  --drawer-scrim: color-mix(in srgb, var(--bg) 70%, transparent);
   --gradient-mid: #a7c3ff;
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -37,33 +41,41 @@
   --font-display: var(--font);
 }
 
-/* Speakeasy: warm near-black, cream text, an amber accent, serif headings and sharp corners. */
+/* Speakeasy: a light latte background, espresso text, a caramel accent, serif headings and
+   sharp corners. */
 :root[data-theme='speakeasy'] {
-  --bg: #0f0c0a;
-  --field: #0b0907;
-  --surface-1: #17120e;
-  --surface-2: #1f1813;
-  --surface-3: #2a2119;
-  --line: #352a20;
-  --line-strong: #4d3e30;
-  --edge: #ffe8c814;
-  --text: #f3eadb;
-  --text-muted: #c6b8a4;
-  --text-faint: #908170;
-  --accent: #e3a857;
-  --accent-ink: #1f1306;
-  --accent-soft: #33230f;
-  --accent-line: #7d5826;
-  --warn: #ec8a5e;
-  --warn-soft: #36190f;
-  --danger: #e0636d;
-  --danger-soft: #361518;
-  --star: #f2c66d;
-  --mine: #d4a5c9;
-  --mine-soft: #2c1b28;
-  --mine-line: #6e4964;
-  --glow: #3a24124d;
-  --gradient-mid: #f0d2a4;
+  color-scheme: light;
+  /* A latte with a bit too much milk; panels a shade lighter, like steamed foam. */
+  --bg: #efe3d0;
+  --field: #fffbf5;
+  --surface-1: #f7efe3;
+  --surface-2: #fbf6ee;
+  --surface-3: #e8d9c3;
+  --line: #dfcbb0;
+  --line-strong: #c9ab88;
+  --edge: #5a3b2014;
+  --text: #2b1d13;
+  --text-muted: #5f4a3a;
+  --text-faint: #75604f;
+  --accent: #9a4f17;
+  --accent-ink: #fff8ee;
+  --accent-soft: #f0dcc2;
+  --accent-line: #d0a171;
+  --warn: #a3401c;
+  --warn-soft: #f6dcc9;
+  --danger: #a8213a;
+  --danger-soft: #f5d5d9;
+  --star: #835806;
+  --mine: #74407f;
+  --mine-soft: #ecdcee;
+  --mine-line: #bf9bc6;
+  --glow: #ffffff8c;
+  --gradient-mid: #c0763a;
+  /* Drawn glasses, photo buttons and dimmed backdrops stay dark: espresso on the latte. */
+  --art-bg: #3a2a1e;
+  --on-photo: #2a1d14b8;
+  --scrim: #2a1d1480;
+  --drawer-scrim: #2a1d1466;
   --radius-sm: 1px;
   --radius-md: 2px;
   --radius-lg: 2px;
@@ -473,8 +485,12 @@ h2 span {
     0 12px 30px #0005,
     0 0 22px color-mix(in srgb, var(--accent) 3%, transparent);
 }
+/* A column from the top, so a short card in a tall row keeps its photo at the top and its
+   footer line at the bottom (a stretched button would center everything). */
 .card-open {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
   width: 100%;
   height: 100%;
   padding: 0;
@@ -498,7 +514,7 @@ h2 span {
       color-mix(in srgb, var(--drink) 30%, transparent),
       transparent 65%
     ),
-    var(--surface-2);
+    var(--art-bg);
   border-bottom: 1px solid var(--line-strong);
 }
 .drink-art:before {
@@ -515,10 +531,7 @@ h2 span {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(
-    transparent 65%,
-    color-mix(in srgb, var(--surface-1) 40%, transparent)
-  );
+  background: linear-gradient(transparent 65%, color-mix(in srgb, var(--art-bg) 40%, transparent));
   box-shadow: inset 0 0 45px #0002;
 }
 .drink-art img {
@@ -578,6 +591,12 @@ h2 span {
   width: 57px;
 }
 .card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
   padding: 22px;
 }
 .card-meta {
@@ -606,7 +625,7 @@ h2 span {
   justify-content: space-between;
   gap: 10px;
   border-top: 1px solid var(--line);
-  margin-top: 20px;
+  margin-top: auto;
   padding-top: 14px;
   font-size: 12px;
   color: var(--text-muted);
@@ -624,7 +643,7 @@ h2 span {
   width: 35px;
   height: 35px;
   border: 1px solid var(--text-faint);
-  background: color-mix(in srgb, var(--surface-1) 85%, transparent);
+  background: var(--on-photo);
   border-radius: var(--radius-md);
   font-size: 20px;
   color: #fff;
@@ -674,7 +693,7 @@ dialog {
     0 0 50px color-mix(in srgb, var(--accent) 4%, transparent);
 }
 dialog::backdrop {
-  background: color-mix(in srgb, var(--bg) 81%, transparent);
+  background: var(--scrim);
   backdrop-filter: blur(10px);
 }
 #close,
@@ -688,7 +707,7 @@ dialog::backdrop {
   width: 36px;
   height: 36px;
   background: var(--surface-2);
-  color: white;
+  color: var(--text);
 }
 dialog h2 {
   margin: 12px 0;
@@ -758,7 +777,7 @@ dialog ul strong {
   width: 100%;
   padding: 12px;
   border: 1px solid var(--line);
-  background: var(--bg);
+  background: var(--field);
   margin-top: 7px;
   border-radius: var(--radius-sm);
 }
@@ -1320,7 +1339,7 @@ input[type='checkbox'] {
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--line);
-  background: var(--bg);
+  background: var(--field);
   border-radius: var(--radius-sm);
 }
 .key-row .primary-button {
@@ -1609,7 +1628,7 @@ button.stat:hover {
   margin-top: 6px;
   padding: 10px;
   border: 1px solid var(--line);
-  background: var(--bg);
+  background: var(--field);
   border-radius: var(--radius-sm);
 }
 .custom-item small {
@@ -2961,7 +2980,7 @@ body.barside .mix-columns {
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  background: var(--drawer-scrim);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s;

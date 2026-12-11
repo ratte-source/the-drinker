@@ -5,7 +5,7 @@ function photoSrc(d) {
   return '';
 }
 function art(d, detail = false) {
-  return `<div class="drink-art ${d.shape}${detail ? ' detail-art' : ''}" style="--bg:${d.bg};--drink:${d.color};--garnish:${d.garnish}"><div class="mini-glass" aria-hidden="true"></div>${photoSrc(d) ? `<img src="${escapeHtml(photoSrc(d))}" alt="${escapeHtml(d.name)}" loading="${detail ? 'eager' : 'lazy'}" decoding="async">` : ''}</div>`;
+  return `<div class="drink-art ${d.shape}${detail ? ' detail-art' : ''}" style="--drink-bg:${d.bg};--drink:${d.color};--garnish:${d.garnish}"><div class="mini-glass" aria-hidden="true"></div>${photoSrc(d) ? `<img src="${escapeHtml(photoSrc(d))}" alt="${escapeHtml(d.name)}" loading="${detail ? 'eager' : 'lazy'}" decoding="async">` : ''}</div>`;
 }
 function watchImages(root) {
   root
