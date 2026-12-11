@@ -150,8 +150,9 @@ serving from your bottles**, and the party list shows a total.
 
 **My bar.** Your shelf, grouped into spirits, liqueurs & wine, bitters, mixers & juices, fresh &
 garnish, and other. Counts at the top show what you can make now and what's one ingredient
-away; select one to see those drinks. **Add to your bar** opens a sidebar to search for
-ingredients or browse the most-used ones; it starts open while your shelf is empty.
+away; select one to see those drinks. **Add to your bar** opens a sidebar on the left, the same
+way **Filters** does in Drinks, to search for ingredients or browse the most-used ones; it starts
+open while your shelf is empty.
 A conservative alias list treats names like light/white rum and sugar/simple syrup as the
 same. Specific bottles satisfy general ones (bourbon counts as whiskey) but not the reverse.
 Ice and water are always assumed. **Clear shelf** can be undone until you next change the

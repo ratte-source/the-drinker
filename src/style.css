@@ -2692,21 +2692,21 @@ body.barside .mix-columns {
     grid-template-columns 0.38s cubic-bezier(0.2, 0.7, 0.2, 1),
     column-gap 0.38s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.collection-layout {
+/* Every side panel opens on the left at the same width, with the same animation. */
+.collection-layout,
+.bar-workspace {
   grid-template-columns: 0px minmax(0, 1fr);
-  margin-top: 20px;
 }
-.collection-layout.open {
-  grid-template-columns: 272px minmax(0, 1fr);
+.collection-layout.open,
+.bar-workspace.open {
+  grid-template-columns: 300px minmax(0, 1fr);
   column-gap: 28px;
 }
-.bar-workspace {
-  grid-template-columns: minmax(0, 1fr) 0px;
-  margin-bottom: 40px;
+.collection-layout {
+  margin-top: 20px;
 }
-.bar-workspace.open {
-  grid-template-columns: minmax(0, 1fr) 370px;
-  column-gap: 22px;
+.bar-workspace {
+  margin-bottom: 40px;
 }
 .side-panel {
   position: sticky;
@@ -2716,7 +2716,7 @@ body.barside .mix-columns {
   overflow: hidden;
 }
 .side-panel-inner {
-  width: 272px;
+  width: 300px;
   max-height: calc(100vh - 120px);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -2732,10 +2732,6 @@ body.barside .mix-columns {
     opacity 0.22s,
     transform 0.38s cubic-bezier(0.2, 0.7, 0.2, 1),
     visibility 0s 0.38s;
-}
-.side-right .side-panel-inner {
-  width: 370px;
-  transform: translateX(18px);
 }
 .open > .side-panel .side-panel-inner {
   opacity: 1;
@@ -2834,8 +2830,8 @@ body.barside .mix-columns {
   color: var(--ink);
   border-color: var(--accent);
 }
-.results-line .filters-toggle,
-.add-toggle {
+.results-line .side-toggle,
+.side-toggle-line .side-toggle {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2851,8 +2847,8 @@ body.barside .mix-columns {
     border-color 0.2s,
     background 0.2s;
 }
-.results-line .filters-toggle[aria-expanded='true'],
-.add-toggle[aria-expanded='true'] {
+.results-line .side-toggle[aria-expanded='true'],
+.side-toggle-line .side-toggle[aria-expanded='true'] {
   border-color: var(--accent);
   background: #173430;
   color: var(--accent);
@@ -2907,8 +2903,13 @@ body.barside .mix-columns {
 .shelf-empty p {
   margin: 0;
 }
-.side-right .side-panel-inner .bar-search {
+.side-panel-inner .bar-search {
   margin-top: 0;
+}
+.side-toggle-line {
+  display: flex;
+  align-items: center;
+  margin: 0 0 16px;
 }
 
 /* ---------- Party: plan, shopping list and batching stacked ---------- */
@@ -2972,12 +2973,6 @@ body.barside .mix-columns {
       transform 0.36s cubic-bezier(0.2, 0.7, 0.2, 1),
       visibility 0s 0.36s;
   }
-  .side-panel.side-right {
-    left: auto;
-    right: 0;
-    width: min(380px, 92vw);
-    transform: translateX(105%);
-  }
   .open > .side-panel {
     visibility: visible;
     transform: none;
@@ -2986,7 +2981,6 @@ body.barside .mix-columns {
       visibility 0s;
   }
   .side-panel-inner,
-  .side-right .side-panel-inner,
   .open > .side-panel .side-panel-inner {
     width: 100%;
     height: 100%;
@@ -3025,4 +3019,11 @@ body.barside .mix-columns {
 .side-panel .ingredient-options {
   max-height: none;
   overflow: visible;
+}
+/* The toggle line is the first thing beside each side panel, level with its top edge. */
+.collection-main > .results-line {
+  margin: 0 0 16px;
+}
+.collection-main > .catalog-status {
+  margin: -6px 0 16px;
 }
