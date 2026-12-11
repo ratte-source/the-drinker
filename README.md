@@ -232,7 +232,7 @@ version marked preferred drives the cards, search, spirit filters, bar matching 
 mode. The original recipe is always one click away and never changes.
 
 **Look and feel.** Two themes, switched from the header: **Neon** (cool blue-black with a mint
-accent) and **Speakeasy** (a light latte background, espresso text, a caramel accent, serif headings and
+accent) and **Latte** (a light latte background, espresso text, a caramel accent, serif headings and
 sharp corners). **Glow on/off** turns the ambient animation on or off in either theme. Sections
 and pages fade in as you switch. Animations stay off when the OS asks for reduced motion. The
 window reopens at the size and position you left it, maximized or not. Press **/** to jump to

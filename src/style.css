@@ -41,9 +41,9 @@
   --font-display: var(--font);
 }
 
-/* Speakeasy: a light latte background, espresso text, a caramel accent, serif headings and
+/* Latte: a light latte background, espresso text, a caramel accent, serif headings and
    sharp corners. */
-:root[data-theme='speakeasy'] {
+:root[data-theme='latte'] {
   color-scheme: light;
   /* A latte with a bit too much milk; panels a shade lighter, like steamed foam. */
   --bg: #efe3d0;
@@ -85,7 +85,11 @@
   --font-display: Georgia, 'Times New Roman', serif;
 }
 /* Serif headings read better without the tight tracking the sans headings use. */
-:root[data-theme='speakeasy'] :is(h1, h2, h3) {
+:root[data-theme='latte'] body:before {
+  /* No grid lines on the latte; the page is plain cream. */
+  display: none;
+}
+:root[data-theme='latte'] :is(h1, h2, h3) {
   letter-spacing: -0.01em;
   font-weight: 600;
 }

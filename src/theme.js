@@ -1,11 +1,13 @@
 /* Themes. Loaded before the stylesheet's first paint (not deferred) so the saved theme applies
    without a flash, then wires the header switch once the page is ready. */
 (function () {
-  const THEMES = { neon: 'Neon', speakeasy: 'Speakeasy' };
+  const THEMES = { neon: 'Neon', latte: 'Latte' };
   let theme = 'neon';
   try {
     const saved = JSON.parse(localStorage.getItem('drinker-theme'));
+    // 0.9.0 called the light theme "Speakeasy".
     if (saved in THEMES) theme = saved;
+    else if (saved === 'speakeasy') theme = 'latte';
   } catch {
     /* No saved theme. */
   }
@@ -22,7 +24,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     apply();
     document.getElementById('theme-toggle').addEventListener('click', () => {
-      theme = theme === 'neon' ? 'speakeasy' : 'neon';
+      theme = theme === 'neon' ? 'latte' : 'neon';
       try {
         localStorage.setItem('drinker-theme', JSON.stringify(theme));
       } catch {

@@ -66,7 +66,8 @@
           ? value.currency
           : 'USD',
       allowSwaps: value.allowSwaps !== false,
-      theme: value.theme === 'speakeasy' ? 'speakeasy' : 'neon',
+      // "speakeasy" is the light theme's name in 0.9.0 backups.
+      theme: value.theme === 'latte' || value.theme === 'speakeasy' ? 'latte' : 'neon',
     };
   }
 

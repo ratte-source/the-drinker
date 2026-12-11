@@ -76,7 +76,7 @@ const filled = () =>
     }),
     'drinker-currency': JSON.stringify('EUR'),
     'drinker-allow-swaps': JSON.stringify(false),
-    'drinker-theme': JSON.stringify('speakeasy'),
+    'drinker-theme': JSON.stringify('latte'),
   });
 
 test('a backup round-trips every kind of user data', () => {
@@ -200,4 +200,12 @@ test('version 1 backups, made before custom drinks existed, still restore', () =
   assert.deepEqual(data.saved, ['negroni']);
   assert.deepEqual(data.customDrinks, []);
   assert.deepEqual(data.customIngredients, []);
+});
+
+test('a 0.9.0 backup with the light theme under its old name restores as Latte', () => {
+  const { data } = Backup.parse(
+    JSON.stringify({ format: 'the-drinker-backup', version: 4, data: { theme: 'speakeasy' } }),
+  );
+  assert.equal(data.theme, 'latte');
+  assert.equal(Backup.normalize({ theme: 'something else' }).theme, 'neon');
 });
