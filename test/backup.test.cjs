@@ -76,6 +76,7 @@ const filled = () =>
     }),
     'drinker-currency': JSON.stringify('EUR'),
     'drinker-allow-swaps': JSON.stringify(false),
+    'drinker-theme': JSON.stringify('speakeasy'),
   });
 
 test('a backup round-trips every kind of user data', () => {
@@ -119,6 +120,7 @@ test('backups contain only user data, never the API key or recipe cache', () => 
     'notebook',
     'party',
     'saved',
+    'theme',
     'units',
   ]);
 });

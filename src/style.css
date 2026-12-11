@@ -25,7 +25,64 @@
   --mine: #d9a6ff;
   --mine-soft: #2a1d33;
   --mine-line: #6b4a7d;
+  --glow: #17233277;
+  --gradient-mid: #a7c3ff;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
   --font: 'Segoe UI', Arial, sans-serif;
+  --font-display: var(--font);
+}
+
+/* Speakeasy: warm near-black, cream text, an amber accent, serif headings and sharp corners. */
+:root[data-theme='speakeasy'] {
+  --bg: #0f0c0a;
+  --field: #0b0907;
+  --surface-1: #17120e;
+  --surface-2: #1f1813;
+  --surface-3: #2a2119;
+  --line: #352a20;
+  --line-strong: #4d3e30;
+  --edge: #ffe8c814;
+  --text: #f3eadb;
+  --text-muted: #c6b8a4;
+  --text-faint: #908170;
+  --accent: #e3a857;
+  --accent-ink: #1f1306;
+  --accent-soft: #33230f;
+  --accent-line: #7d5826;
+  --warn: #ec8a5e;
+  --warn-soft: #36190f;
+  --danger: #e0636d;
+  --danger-soft: #361518;
+  --star: #f2c66d;
+  --mine: #d4a5c9;
+  --mine-soft: #2c1b28;
+  --mine-line: #6e4964;
+  --glow: #3a24124d;
+  --gradient-mid: #f0d2a4;
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-pill: 2px;
+  --radius-round: 2px;
+  --font-display: Georgia, 'Times New Roman', serif;
+}
+/* Serif headings read better without the tight tracking the sans headings use. */
+:root[data-theme='speakeasy'] :is(h1, h2, h3) {
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+.theme-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-round);
+  background: linear-gradient(135deg, var(--accent) 50%, var(--surface-3) 50%);
+  box-shadow: 0 0 0 1px var(--line-strong);
 }
 * {
   box-sizing: border-box;
@@ -36,7 +93,7 @@ html {
   min-height: 100%;
   /* The glow is drawn once at the top; below it the page is plain, however short the page is. */
   background:
-    radial-gradient(ellipse 90% 900px at 78% 0%, #17233277, transparent 70%) no-repeat,
+    radial-gradient(ellipse 90% 900px at 78% 0%, var(--glow), transparent 70%) no-repeat,
     var(--bg);
 }
 body {
@@ -137,13 +194,13 @@ header {
 .brand-icon {
   display: grid;
   place-items: center;
-  border: 1px solid #6bf5dd77;
+  border: 1px solid color-mix(in srgb, var(--accent) 47%, transparent);
   color: var(--accent);
   width: 42px;
   height: 42px;
   font-size: 20px;
   font-weight: 700;
-  box-shadow: inset 0 0 18px #6bf5dd10;
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--accent) 6%, transparent);
   clip-path: polygon(0 0, 80% 0, 100% 20%, 100% 100%, 0 100%);
 }
 .brand-word {
@@ -160,12 +217,13 @@ header {
   color: var(--text-muted);
   margin-top: 5px;
 }
-#ambient-toggle {
+#ambient-toggle,
+#theme-toggle {
   display: flex;
   align-items: center;
   gap: 9px;
   border: 1px solid var(--line);
-  border-radius: 30px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   padding: 10px 14px;
   font-size: 12px;
@@ -177,7 +235,7 @@ header {
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 12px #6bf5dd88;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 53%, transparent);
   flex-shrink: 0;
 }
 main {
@@ -193,6 +251,7 @@ main {
 h1,
 h2,
 h3 {
+  font-family: var(--font-display);
   font-weight: 650;
   letter-spacing: -1px;
 }
@@ -203,7 +262,7 @@ h1 {
   letter-spacing: -3px;
 }
 h1 span {
-  background: linear-gradient(110deg, var(--accent) 5%, #a7c3ff 55%, var(--danger));
+  background: linear-gradient(110deg, var(--accent) 5%, var(--gradient-mid) 55%, var(--danger));
   background-clip: text;
   color: transparent;
 }
@@ -219,12 +278,12 @@ h1 span {
   padding: 14px 19px;
   font-weight: 700;
   font-size: 13px;
-  border-radius: 5px;
-  box-shadow: 0 0 25px #6bf5dd12;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 25px color-mix(in srgb, var(--accent) 7%, transparent);
 }
 .primary-button:hover {
   background: var(--accent);
-  box-shadow: 0 0 28px #6bf5dd35;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--accent) 21%, transparent);
 }
 .secondary-button {
   display: flex;
@@ -232,7 +291,7 @@ h1 span {
   background: var(--surface-2);
   border: 1px solid var(--line-strong);
   padding: 14px 17px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
 }
 .section-head {
@@ -254,7 +313,7 @@ h2 span {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   border: 1px solid var(--line-strong);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   padding: 5px 8px;
   vertical-align: middle;
   margin-left: 12px;
@@ -266,13 +325,13 @@ h2 span {
   background: var(--surface-1);
   padding: 5px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 .view-switch button {
   padding: 10px 17px;
   background: none;
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
   color: var(--text-muted);
 }
@@ -293,12 +352,12 @@ h2 span {
   min-width: 0;
   background: var(--field);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 0 15px;
 }
 .search:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 16px #6bf5dd0d;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 5%, transparent);
 }
 .search > span {
   font-size: 28px;
@@ -319,7 +378,7 @@ h2 span {
 .search kbd {
   padding: 3px 7px;
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   color: var(--text-faint);
   font-size: 12px;
 }
@@ -327,7 +386,7 @@ h2 span {
   background: var(--surface-1);
   border: 1px solid var(--line);
   padding: 9px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text);
 }
 .filters {
@@ -339,7 +398,7 @@ h2 span {
   background: var(--surface-1);
   color: var(--text-muted);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   padding: 8px 14px;
 }
@@ -347,7 +406,7 @@ h2 span {
   background: var(--accent-soft);
   border-color: var(--accent-line);
   color: var(--accent);
-  box-shadow: 0 0 12px #6bf5dd0a;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 4%, transparent);
 }
 .filters button:hover {
   color: var(--accent);
@@ -399,7 +458,7 @@ h2 span {
   min-width: 0;
   background: linear-gradient(135deg, var(--surface-2), var(--surface-1));
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   transition:
     transform 0.25s,
@@ -412,7 +471,7 @@ h2 span {
   border-color: var(--accent-line);
   box-shadow:
     0 12px 30px #0005,
-    0 0 22px #6bf5dd08;
+    0 0 22px color-mix(in srgb, var(--accent) 3%, transparent);
 }
 .card-open {
   display: block;
@@ -456,7 +515,10 @@ h2 span {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(transparent 65%, #10162066);
+  background: linear-gradient(
+    transparent 65%,
+    color-mix(in srgb, var(--surface-1) 40%, transparent)
+  );
   box-shadow: inset 0 0 45px #0002;
 }
 .drink-art img {
@@ -562,8 +624,8 @@ h2 span {
   width: 35px;
   height: 35px;
   border: 1px solid var(--text-faint);
-  background: #0c1429d9;
-  border-radius: 6px;
+  background: color-mix(in srgb, var(--surface-1) 85%, transparent);
+  border-radius: var(--radius-md);
   font-size: 20px;
   color: #fff;
   backdrop-filter: blur(8px);
@@ -603,16 +665,16 @@ dialog {
   width: min(720px, 94vw);
   max-height: 90dvh;
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--surface-1);
   color: var(--text);
   padding: 32px;
   box-shadow:
     0 25px 100px #0009,
-    0 0 50px #6bf5dd0b;
+    0 0 50px color-mix(in srgb, var(--accent) 4%, transparent);
 }
 dialog::backdrop {
-  background: #030711cf;
+  background: color-mix(in srgb, var(--bg) 81%, transparent);
   backdrop-filter: blur(10px);
 }
 #close,
@@ -622,7 +684,7 @@ dialog::backdrop {
   top: 14px;
   z-index: 3;
   border: 1px solid var(--line-strong);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   width: 36px;
   height: 36px;
   background: var(--surface-2);
@@ -679,7 +741,7 @@ dialog ul strong {
   background: var(--warn-soft);
   padding: 7px 9px;
   margin-top: 12px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   line-height: 1.5;
 }
 .bar-badge.ready {
@@ -698,12 +760,12 @@ dialog ul strong {
   border: 1px solid var(--line);
   background: var(--bg);
   margin-top: 7px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 .owned-chip {
   border: 1px solid var(--accent-line);
   background: var(--accent-soft);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
   font-size: 13px;
   color: var(--accent);
@@ -764,7 +826,7 @@ input[type='checkbox'] {
   padding: 10px 12px;
   background: var(--surface-3);
   font-size: 13px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 .mix-controls {
   display: flex;
@@ -797,7 +859,7 @@ input[type='checkbox'] {
   padding: 16px;
   background: var(--surface-3);
   border: 1px solid var(--line-strong);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 20px;
   line-height: 1.7;
@@ -826,7 +888,7 @@ input[type='checkbox'] {
   padding: 15px;
   background: linear-gradient(
     90deg,
-    #6bf5dd16 var(--progress, 0%),
+    color-mix(in srgb, var(--accent) 9%, transparent) var(--progress, 0%),
     transparent var(--progress, 0%)
   );
   color: var(--accent);
@@ -837,7 +899,7 @@ input[type='checkbox'] {
   padding: 20px;
   background: var(--surface-3);
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   margin: 22px 0;
 }
 .version-controls label,
@@ -859,7 +921,7 @@ input[type='checkbox'] {
   color: var(--text);
   font: inherit;
   margin: 6px 0 14px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 .version-controls p,
 .notebook-panel p,
@@ -880,7 +942,7 @@ input[type='checkbox'] {
   border: 1px solid var(--line-strong);
   background: var(--line);
   font-size: 13px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 .notebook-actions .primary-button {
   background: var(--accent);
@@ -955,7 +1017,7 @@ input[type='checkbox'] {
   padding: 65px 20px;
   background: var(--surface-2);
   border: 1px dashed var(--line-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 .empty-symbol {
   font-size: 40px;
@@ -977,7 +1039,7 @@ input[type='checkbox'] {
   color: var(--accent);
   border: 1px solid var(--accent-line);
   padding: 12px 20px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   box-shadow: 0 10px 30px #0008;
   z-index: 10;
   opacity: 0;
@@ -1098,7 +1160,8 @@ input[type='checkbox'] {
   .brand {
     gap: 9px;
   }
-  #ambient-toggle {
+  #ambient-toggle,
+  #theme-toggle {
     font-size: 12px;
     padding: 9px 11px;
   }
@@ -1222,7 +1285,7 @@ input[type='checkbox'] {
 }
 #open-settings {
   border: 1px solid var(--line);
-  border-radius: 30px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   padding: 10px 14px;
   font-size: 12px;
@@ -1258,7 +1321,7 @@ input[type='checkbox'] {
   padding: 12px;
   border: 1px solid var(--line);
   background: var(--bg);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 .key-row .primary-button {
   margin: 0;
@@ -1295,7 +1358,7 @@ input[type='checkbox'] {
 }
 .data-actions button:not(.primary-button) {
   border: 1px solid var(--line);
-  border-radius: 30px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   padding: 10px 16px;
   font-size: 14px;
@@ -1326,7 +1389,7 @@ input[type='checkbox'] {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: #090b13e8;
+  background: color-mix(in srgb, var(--bg) 91%, transparent);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
 }
@@ -1341,14 +1404,14 @@ input[type='checkbox'] {
   padding: 4px;
   background: var(--surface-1);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 .tab {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 9px 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 14px;
   color: var(--text-muted);
   text-decoration: none;
@@ -1367,7 +1430,7 @@ input[type='checkbox'] {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-3);
   color: var(--text-muted);
 }
@@ -1415,7 +1478,7 @@ input[type='checkbox'] {
   gap: 4px;
   padding: 18px 20px;
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: linear-gradient(135deg, var(--surface-2), var(--surface-1));
   text-align: left;
   font: inherit;
@@ -1436,7 +1499,7 @@ button.stat:hover {
 .panel {
   padding: 22px;
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--surface-1);
 }
 .panel h3 {
@@ -1508,7 +1571,7 @@ button.stat:hover {
 .ingredient-pill {
   border: 1px solid var(--line-strong);
   background: var(--surface-3);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 7px 13px;
   font-size: 13px;
 }
@@ -1547,7 +1610,7 @@ button.stat:hover {
   padding: 10px;
   border: 1px solid var(--line);
   background: var(--bg);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 .custom-item small {
   color: var(--text-muted);
@@ -1574,7 +1637,7 @@ button.stat:hover {
   gap: 16px;
   padding: 14px 18px;
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--surface-1);
 }
 .creation-row strong {
@@ -1590,7 +1653,7 @@ button.stat:hover {
 .creation-row button {
   border: 1px solid var(--line-strong);
   background: var(--surface-3);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 8px 14px;
   font-size: 13px;
   white-space: nowrap;
@@ -1691,7 +1754,7 @@ button.stat:hover {
 /* ---------- Updates ---------- */
 .update-ready {
   border: 1px solid var(--accent);
-  border-radius: 30px;
+  border-radius: var(--radius-pill);
   background: var(--accent-soft);
   color: var(--accent);
   padding: 10px 14px;
@@ -1741,7 +1804,7 @@ button.stat:hover {
 .advice-list li {
   padding: 13px 15px;
   border: 1px solid var(--edge);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 .advice-list li.advice-empty {
@@ -1781,7 +1844,7 @@ button.stat:hover {
   border: 1px solid var(--accent-line);
   background: var(--accent-soft);
   color: var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 6px 12px;
   font-size: 12px;
 }
@@ -1799,7 +1862,7 @@ button.stat:hover {
 .party-exports button:not(.primary-button),
 .party-toggle {
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   padding: 13px 16px;
   font-size: 13px;
@@ -1839,7 +1902,7 @@ button.stat:hover {
 .party-servings input {
   background: var(--field);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   padding: 10px 11px;
   font: inherit;
@@ -1864,7 +1927,7 @@ button.stat:hover {
   gap: 12px;
   padding: 9px 12px;
   border: 1px solid var(--edge);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 .party-items .link-button {
@@ -1984,7 +2047,7 @@ button.stat:hover {
 .batch-card {
   padding: 16px;
   border: 1px solid var(--edge);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 .batch-card .eyebrow {
@@ -2306,7 +2369,7 @@ button.stat:hover {
 .chip-level {
   width: 22px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(90deg, currentColor var(--level), #ffffff22 var(--level));
   opacity: 0.85;
 }
@@ -2315,7 +2378,7 @@ button.stat:hover {
   font-weight: 600;
   line-height: 1.3;
   padding: 0 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--warn-soft);
   color: var(--warn);
 }
@@ -2337,7 +2400,7 @@ button.stat:hover {
   margin-top: 18px;
   padding: 16px;
   border: 1px solid var(--edge);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 .bottle-form h4 {
@@ -2360,7 +2423,7 @@ button.stat:hover {
 .bottle-fields select {
   background: var(--field);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   padding: 9px 10px;
   font: inherit;
@@ -2376,7 +2439,7 @@ button.stat:hover {
 }
 .date-row button {
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--surface-3);
   padding: 0 10px;
   font-size: 13px;
@@ -2414,7 +2477,7 @@ button.stat:hover {
 .auto-backup-row select {
   background: var(--field);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   padding: 9px 10px;
   font: inherit;
@@ -2435,6 +2498,17 @@ button.stat:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+.barside-controls button {
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+}
+.barside-controls button:hover {
+  border-color: var(--accent);
 }
 .barside-controls button[aria-pressed='true'] {
   border-color: var(--accent);
@@ -2495,7 +2569,7 @@ body.barside .mix-columns {
   height: 36px;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
@@ -2523,7 +2597,7 @@ body.barside .mix-columns {
 .per-page select {
   background: var(--field);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   padding: 7px 8px;
   font: inherit;
@@ -2595,7 +2669,7 @@ body.barside .mix-columns {
   text-align: left;
   padding: 0;
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
@@ -2647,7 +2721,7 @@ body.barside .mix-columns {
   gap: 6px;
   padding: 20px 22px;
   border: 1px dashed var(--accent-line);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   color: var(--text);
   text-decoration: none;
 }
@@ -2682,7 +2756,7 @@ body.barside .mix-columns {
   max-width: 360px;
   background: var(--field);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   padding: 8px 10px;
   font: inherit;
@@ -2739,7 +2813,7 @@ body.barside .mix-columns {
   scrollbar-color: var(--line-strong) transparent;
   padding: 20px;
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: linear-gradient(160deg, var(--surface-2), var(--surface-1));
   opacity: 0;
   visibility: hidden;
@@ -2772,7 +2846,7 @@ body.barside .mix-columns {
 .side-close {
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--text-muted);
@@ -2799,7 +2873,7 @@ body.barside .mix-columns {
   width: 100%;
   background: var(--field);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   padding: 9px 10px;
   font: inherit;
@@ -2836,7 +2910,7 @@ body.barside .mix-columns {
   margin-top: 6px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   color: var(--text-muted);
 }
@@ -2851,7 +2925,7 @@ body.barside .mix-columns {
   gap: 8px;
   padding: 8px 14px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
@@ -2870,7 +2944,7 @@ body.barside .mix-columns {
 .filter-count {
   min-width: 18px;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--accent-ink);
   font-size: 12px;
@@ -2887,7 +2961,7 @@ body.barside .mix-columns {
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: #03060bb3;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s;
@@ -3053,4 +3127,11 @@ body.barside .mix-columns {
 /* With the sidebar already open, the empty shelf's own "Add to your bar" button is redundant. */
 .bar-workspace.open .shelf-empty [data-open-add] {
   display: none;
+}
+
+/* In very narrow windows the theme switch shows only its swatch. */
+@media (max-width: 560px) {
+  #theme-toggle .theme-name {
+    display: none;
+  }
 }

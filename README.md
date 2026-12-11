@@ -231,8 +231,12 @@ the recipe into an editor for ingredients, amounts, glassware, method and instru
 version marked preferred drives the cards, search, spirit filters, bar matching and mixing
 mode. The original recipe is always one click away and never changes.
 
-**Look and feel.** A dark neon theme with an optional ambient animation (**Neon on/off**). Sections and pages fade in as you switch. The window reopens at the size and position you left it, maximized or not.
-Animations stay off when the OS asks for reduced motion. Press **/** to jump to search.
+**Look and feel.** Two themes, switched from the header: **Neon** (cool blue-black with a mint
+accent) and **Speakeasy** (warm near-black, cream text, an amber accent, serif headings and
+sharp corners). **Glow on/off** turns the ambient animation on or off in either theme. Sections
+and pages fade in as you switch. Animations stay off when the OS asks for reduced motion. The
+window reopens at the size and position you left it, maximized or not. Press **/** to jump to
+search.
 
 ## Where your data lives
 
@@ -265,7 +269,8 @@ sent. Development runs (`npm start`) never update.
 In **Settings → Your data**:
 
 - **Save a backup…** writes your favorites, bar, notes, recipe versions, your own drinks and bar
-  items, party plan, tasting log, bottle details and preferences to a JSON file you choose.
+  items, party plan, tasting log, bottle details and preferences (including your theme) to a
+  JSON file you choose.
   Backups never include your API key or the recipe cache. Photos of your own drinks aren't
   included either.
 - **Automatic backups** save the same file daily or weekly to a folder you choose (a synced
@@ -300,6 +305,7 @@ src/
   starters.js          Built-in starter recipes
   core.js              Shared state, storage helpers, sorting and duplicate hiding
   side-panels.js       Collapsible sidebars that become drawers in narrow windows
+  theme.js             Applies the saved theme before the page draws; the theme switch
   catalog-load.js      Loading recipes from the main process
   collection.js        Drinks view: cards, filters, search, sort, paging
   home-view.js         The top of Drinks: ready tonight, one away, favorites

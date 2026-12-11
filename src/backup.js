@@ -29,6 +29,7 @@
     bottles: 'drinker-bottles-v1',
     currency: 'drinker-currency',
     allowSwaps: 'drinker-allow-swaps',
+    theme: 'drinker-theme',
   };
 
   function readJson(storage, key) {
@@ -65,6 +66,7 @@
           ? value.currency
           : 'USD',
       allowSwaps: value.allowSwaps !== false,
+      theme: value.theme === 'speakeasy' ? 'speakeasy' : 'neon',
     };
   }
 
@@ -88,6 +90,7 @@
         bottles: readJson(storage, keys.bottles),
         currency: readJson(storage, keys.currency),
         allowSwaps: readJson(storage, keys.allowSwaps),
+        theme: readJson(storage, keys.theme),
       }),
     };
   }
@@ -159,6 +162,7 @@
       storage.setItem(keys.bottles, JSON.stringify(clean.bottles));
       storage.setItem(keys.currency, JSON.stringify(clean.currency));
       storage.setItem(keys.allowSwaps, JSON.stringify(clean.allowSwaps));
+      storage.setItem(keys.theme, JSON.stringify(clean.theme));
     } catch (error) {
       for (const [key, raw] of Object.entries(previous)) {
         try {

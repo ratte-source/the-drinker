@@ -169,7 +169,7 @@ function applyNeon() {
   document.body.classList.toggle('quiet', !neonEnabled);
   $('#ambient-toggle').setAttribute('aria-pressed', String(neonEnabled));
   $('#ambient-toggle').innerHTML =
-    `<span class="status-dot"></span> Neon ${neonEnabled ? 'on' : 'off'}`;
+    `<span class="status-dot"></span> Glow ${neonEnabled ? 'on' : 'off'}`;
 }
 applyNeon();
 $('#ambient-toggle').addEventListener('click', () => {
