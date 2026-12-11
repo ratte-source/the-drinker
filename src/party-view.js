@@ -164,7 +164,7 @@ function batchHtml({ drink, servings }) {
   const unmeasured = plan.ingredients.some((l) => !l.ml && !l.count)
     ? '<p class="batch-note">Some amounts aren’t measured in the recipe; add them to taste.</p>'
     : '';
-  return `<article class="batch-card"><p class="eyebrow">${escapeHtml(plan.style.toUpperCase())} / ${plural(servings, 'serving').toUpperCase()}</p><h4>${escapeHtml(drink.name)}</h4><ul>${lines.join('')}</ul><p>${how}</p>${tops}${unmeasured}</article>`;
+  return `<article class="batch-card"><p class="eyebrow">${escapeHtml(plan.style[0].toUpperCase() + plan.style.slice(1))} / ${plural(servings, 'serving')}</p><h4>${escapeHtml(drink.name)}</h4><ul>${lines.join('')}</ul><p>${how}</p>${tops}${unmeasured}</article>`;
 }
 
 function renderParty() {
