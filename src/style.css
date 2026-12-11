@@ -17,10 +17,15 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 110px;
+  min-height: 100%;
+  /* The glow is drawn once at the top; below it the page is plain, however short the page is. */
+  background:
+    radial-gradient(ellipse 90% 900px at 78% 0%, #17233277, transparent 70%) no-repeat,
+    var(--paper);
 }
 body {
   margin: 0;
-  background: radial-gradient(ellipse at 78% 0%, #17233277, transparent 42%), var(--paper);
+  min-height: 100vh;
   color: var(--ink);
   font-family: var(--font);
   font-size: 14px;
@@ -1692,7 +1697,7 @@ button.stat:hover {
 
 /* ---------- What to buy next ---------- */
 .advisor {
-  margin: -40px 0 70px;
+  margin: 0 0 70px;
 }
 .advisor h3:focus {
   outline: none;
@@ -3026,4 +3031,17 @@ body.barside .mix-columns {
 }
 .collection-main > .catalog-status {
   margin: -6px 0 16px;
+}
+
+/* Empty messages span the whole panel, not one column or one card slot. */
+.shelf-panel #bar-owned > .shelf-empty {
+  column-span: all;
+}
+.batch-grid > .shelf-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+/* With the sidebar already open, the empty shelf's own "Add to your bar" button is redundant. */
+.bar-workspace.open .shelf-empty [data-open-add] {
+  display: none;
 }
